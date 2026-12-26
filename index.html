@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SUPER WORLD BRAWLERS — HD-2D 16-Bit Global Fighter</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div id="app">
+    <div id="cabinet">
+      <div id="screen-frame" class="mode-hd2d">
+        <canvas id="hd2d-webgl-canvas" width="1280" height="720"></canvas>
+        <canvas id="game-canvas" width="1280" height="720"></canvas>
+        <canvas id="glow-canvas" width="1280" height="720"></canvas>
+        <div id="hd2d-tilt-overlay"></div>
+        <div id="crt-overlay"></div>
+        <div id="ui-overlay"></div>
+      </div>
+
+      <div id="bottom-bar">
+        <div class="bar-group">
+          <span class="badge-title">SUPER WORLD BRAWLERS</span>
+          <span id="gamepad-status" class="pill pill-dim">SNES / GAMEPAD: READY</span>
+        </div>
+        <div class="bar-group bar-controls">
+          <button id="btn-visual" class="bar-btn" title="Switch HD-2D High / SD CRT 16-Bit / Low Raw">GFX: HD-2D HIGH</button>
+          <button id="btn-audio" class="bar-btn" title="Toggle 16-Bit Audio & Voices">AUDIO: ON</button>
+          <button id="btn-soundtest" class="bar-btn" title="Audition 16-Bit SFX, BGM & Fighter Voices">SOUND TEST</button>
+          <button id="btn-pad-vis" class="bar-btn" title="Toggle Live SNES Controller Overlay">SNES PAD: OFF</button>
+          <button id="btn-guide" class="bar-btn" title="Full Game Guide & Roster">GUIDE</button>
+          <button id="btn-movelist" class="bar-btn" title="Controls & Move List">CONTROLS</button>
+          <button id="btn-fullscreen" class="bar-btn" title="Fullscreen">FULL</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
