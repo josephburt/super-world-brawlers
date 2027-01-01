@@ -163,6 +163,7 @@ document.getElementById('btn-visual').addEventListener('click', () => {
   appState.visualModeIdx = (appState.visualModeIdx + 1) % VISUAL_MODES.length;
   const m = VISUAL_MODES[appState.visualModeIdx];
   screenFrame.className = `mode-${m}`;
+  hd2d?.setQuality(m);
   document.getElementById('btn-visual').textContent = VISUAL_MODE_LABELS[m];
 });
 

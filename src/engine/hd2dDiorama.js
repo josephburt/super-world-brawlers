@@ -1,8 +1,9 @@
 // Octopath Traveler II Style 3D Miniature Diorama Renderer (Three.js)
 // Supports all 42 stages across 4 architectural diorama archetypes, dynamic combat PointLights,
-// lit 16-bit sprite billboards with real PCFSoftShadowMap shadows, and Tilt-Shift Bokeh post-processing.
+// lit 16-bit sprite billboards with real shadow maps, and half-res tilt-shift + bloom post-processing.
 
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { GAME_W, GAME_H, STAGE_W, GROUND_Y, FIGHTER_STATES } from './constants.js';
 import { ASSETS } from './assets.js';
 import {
@@ -28,6 +29,51 @@ import {
 import { HD2DPostProcessComposer } from './hd2dPostProcess.js';
 
 export const SCALE = 0.02;
+
+// GPU budget per visual mode (keys match VISUAL_MODES, which the GFX button cycles).
+// `live: false` means the game draws that mode on the 2D canvas, so stages are not built until a render needs one.
+export const GFX_PRESETS = {
+  hd2d: { live: true, maxPixelRatio: 1.5, shadowMapSize: [1024, 512], lanternLights: 3, post: 'half' },
+  crt: { live: false, maxPixelRatio: 1, shadowMapSize: [512, 512], lanternLights: 2, post: 'skip' },
+  raw: { live: false, maxPixelRatio: 1, shadowMapSize: null, lanternLights: 0, post: 'skip' },
+};
+
+// Distance over which a lantern fades before the next-nearest one takes over its light
+const LANTERN_FADE = 1.6;
+
+// Extra glass emissive for a lantern without a light, standing in for the hot core its own light gives the glass
+const UNLIT_GLASS_BOOST = 9;
+
+// A breathing or held pose may be up to this many frames old before it is redrawn
+const HELD_POSE_REFRESH_FRAMES = 3;
+
+// The stride and wave are driven by the frame counter, so these poses really do change every frame
+const CONTINUOUS_POSES = new Set([
+  FIGHTER_STATES.WALK_F, FIGHTER_STATES.WALK_B, FIGHTER_STATES.DASH_F, FIGHTER_STATES.DASH_B,
+  FIGHTER_STATES.TAUNT, FIGHTER_STATES.VICTORY,
+]);
+
+// Everything except the frame counter that the sprite renderer reads. stateTime only counts for moves,
+// where it selects startup/active/recovery; it freezes with the pose during hitstop and super freeze.
+function getPoseSignature(f) {
+  const moveTime = f.currentMove ? f.stateTime : 0;
+  const flash = f.hitFlash > 0 ? 1 + (Math.floor(f.hitFlash / 2) % 2) : 0;
+  const parry = (f.parryFlash || 0) > 0 ? 1 : 0;
+  return `${f.state}|${f.currentMove?.id || ''}|${moveTime}|${flash}|${parry}|${f.facing}|${f.palette === f.def?.altPalette ? 1 : 0}`;
+}
+
+// Bake [geometry, x, y, z, rx, ry, rz, scale] parts into one geometry so they draw in a single call
+function mergeParts(parts) {
+  const m = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const e = new THREE.Euler();
+  const baked = parts.map(([geo, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, scale = 1]) => geo.clone().applyMatrix4(
+    m.compose(new THREE.Vector3(x, y, z), q.setFromEuler(e.set(rx, ry, rz)), new THREE.Vector3(scale, scale, scale)),
+  ));
+  const merged = mergeGeometries(baked);
+  for (const geo of new Set([...baked, ...parts.map((p) => p[0])])) geo.dispose();
+  return merged;
+}
 
 const MONUMENT_IDS = new Set([
   'dc_lincoln', 'liberty_ny', 'rome_colosseum', 'athens_acropolis',
@@ -309,11 +355,16 @@ export class HD2DDioramaRenderer {
     this._projVec = new THREE.Vector3();
     this._tmpColor = new THREE.Color();
 
+    this._preset = GFX_PRESETS.hd2d;
+    this._pendingStage = null;
+
     this._stageId = null;
     this._layerIndex = -1;
     this._stageDef = null;
     this._layerDef = null;
     this._theme = null;
+    this._sun = null;
+    this._lanternPool = [];
 
     this._stageGroup = null;
     this._stageResources = []; // track per-stage geometries, materials, textures for clean disposal
@@ -323,9 +374,11 @@ export class HD2DDioramaRenderer {
     this._backdropFilter = '';
 
     // Animated stage elements
-    this._lanternLights = [];
+    this._lanterns = [];
+    this._trees = [];
     this._waterMeshes = [];
     this._trafficCars = [];
+    this._trafficMatrices = null;
     this._turbines = [];
     this._auroraMaterials = [];
     this._moteSystem = null;
@@ -347,7 +400,7 @@ export class HD2DDioramaRenderer {
     try {
       this.renderer = new THREE.WebGLRenderer({
         canvas: canvasElement,
-        antialias: true,
+        antialias: false, // the scene renders into a post-processing target, so canvas MSAA would only cost memory
         powerPreference: 'high-performance',
         alpha: false,
       });
@@ -365,10 +418,10 @@ export class HD2DDioramaRenderer {
       const w = canvasElement.width || 1280;
       const h = canvasElement.height || 720;
 
-      this.renderer.setPixelRatio(Math.min((typeof window !== 'undefined' && window.devicePixelRatio) || 1, 1.5));
+      this.renderer.setPixelRatio(this._getPixelRatio());
       this.renderer.setSize(w, h, false);
       this.renderer.shadowMap.enabled = true;
-      this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      this.renderer.shadowMap.type = THREE.PCFShadowMap;
       this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
       this.renderer.toneMappingExposure = 1.12;
       this.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -389,6 +442,7 @@ export class HD2DDioramaRenderer {
         this.scene.add(pl);
         this._combatLights.push(pl);
       }
+      this._resizeLanternPool();
 
       // Persistent P1 & P2 lit 16-bit sprite billboards (isolated offscreen canvas buffers)
       this._fighterSlots = [this._createFighterSlot(0), this._createFighterSlot(1)];
@@ -398,6 +452,46 @@ export class HD2DDioramaRenderer {
     } catch (_err) {
       this.ready = false;
     }
+  }
+
+  _getPixelRatio() {
+    return Math.min((typeof window !== 'undefined' && window.devicePixelRatio) || 1, this._preset.maxPixelRatio);
+  }
+
+  // Switch GPU budget. `mode` is a VISUAL_MODES key.
+  setQuality(mode) {
+    const preset = GFX_PRESETS[mode] || GFX_PRESETS.hd2d;
+    if (preset === this._preset) return;
+    this._preset = preset;
+    if (!this.ready || this._disposed) return;
+
+    this.renderer.setPixelRatio(this._getPixelRatio());
+    this.postProcess.setMode(preset.post);
+    const size = this.renderer.getSize(new THREE.Vector2());
+    this.postProcess.setSize(size.x, size.y);
+    this._resizeLanternPool();
+    this._applyShadowPreset();
+  }
+
+  // The pool size is the same on every stage, so changing stage never changes the light count shaders compile for
+  _resizeLanternPool() {
+    const count = this._preset.lanternLights;
+    while (this._lanternPool.length > count) this.scene.remove(this._lanternPool.pop());
+    while (this._lanternPool.length < count) {
+      const pl = new THREE.PointLight('#ffffff', 0, 7.6, 2);
+      this.scene.add(pl);
+      this._lanternPool.push(pl);
+    }
+  }
+
+  _applyShadowPreset() {
+    const sun = this._sun;
+    if (!sun) return;
+    const size = this._preset.shadowMapSize;
+    sun.castShadow = !!size;
+    sun.shadow.map?.dispose();
+    sun.shadow.map = null;
+    if (size) sun.shadow.mapSize.set(size[0], size[1]);
   }
 
   _createFighterSlot(idx) {
@@ -437,7 +531,7 @@ export class HD2DDioramaRenderer {
     mesh.visible = false;
     this.scene.add(mesh);
 
-    return { canvas, ctx, tex, geo, mat, mesh };
+    return { canvas, ctx, tex, geo, mat, mesh, fighter: null, signature: '', drawnFrame: 0 };
   }
 
   _track(res) {
@@ -459,9 +553,11 @@ export class HD2DDioramaRenderer {
       r?.dispose?.();
     }
     this._stageResources = [];
-    this._lanternLights = [];
+    this._lanterns = [];
+    this._trees = [];
     this._waterMeshes = [];
     this._trafficCars = [];
+    this._trafficMatrices = null;
     this._turbines = [];
     this._auroraMaterials = [];
     this._moteSystem = null;
@@ -472,11 +568,22 @@ export class HD2DDioramaRenderer {
     this._crackLight = null;
     this._backdropMesh = null;
     this._backdropBound = false;
+    this._sun = null;
   }
 
   setStage(stageDef, layerIndex = 0) {
     if (!this.ready || this._disposed) return;
+    if (this._preset.live) {
+      this._buildStage(stageDef, layerIndex);
+    } else {
+      this._clearStage();
+      this._stageId = null;
+      this._pendingStage = [stageDef, layerIndex];
+    }
+  }
 
+  _buildStage(stageDef, layerIndex) {
+    this._pendingStage = null;
     const safeDef = stageDef || { id: 'dc_lincoln', region: 'MONUMENTS', material: 'concrete', layers: [{ level: 0, imgKey: 'dc_lincoln', filter: '' }] };
     const layers = safeDef.layers && safeDef.layers.length ? safeDef.layers : [{ level: 0, imgKey: 'dc_lincoln', filter: '' }];
     const clampedIdx = Math.max(0, Math.min(layers.length - 1, layerIndex | 0));
@@ -507,8 +614,6 @@ export class HD2DDioramaRenderer {
 
     const sun = new THREE.DirectionalLight(theme.sunColor, theme.sunIntensity);
     sun.position.set(theme.sunPos[0], theme.sunPos[1], theme.sunPos[2]);
-    sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048);
     sun.shadow.camera.near = 1;
     sun.shadow.camera.far = 48;
     sun.shadow.camera.left = -19;
@@ -516,8 +621,10 @@ export class HD2DDioramaRenderer {
     sun.shadow.camera.top = 9;
     sun.shadow.camera.bottom = -6;
     sun.shadow.bias = -0.0006;
-    sun.shadow.normalBias = 0.025;
+    sun.shadow.normalBias = 0.035;
     group.add(sun);
+    this._sun = this._track(sun);
+    this._applyShadowPreset();
 
     const rim = new THREE.DirectionalLight(theme.rimColor, theme.rimIntensity);
     rim.position.set(7, 6.5, -10);
@@ -536,6 +643,7 @@ export class HD2DDioramaRenderer {
     } else {
       this._buildMonumentDiorama(group, safeDef, layer, clampedIdx, theme);
     }
+    this._buildTreeInstances(group);
 
     // --- 4. GEYSER PLUME RIG (IF STAGE HAS GEYSER) ---
     if (safeDef.hasGeyser) {
@@ -693,11 +801,9 @@ export class HD2DDioramaRenderer {
     group.add(glass);
 
     if (addPointLight) {
-      const pl = new THREE.PointLight(theme.lanternColor, theme.lanternIntensity, 7.6, 2);
-      pl.position.set(x, y + postHeight + 0.14, z + 0.25);
-      group.add(pl);
-      this._lanternLights.push({
-        light: pl,
+      this._lanterns.push({
+        position: new THREE.Vector3(x, y + postHeight + 0.14, z + 0.25),
+        range: 7.6,
         baseIntensity: theme.lanternIntensity,
         phase: x * 0.7 + z * 1.3,
         mat: glassMat,
@@ -734,69 +840,60 @@ export class HD2DDioramaRenderer {
     }
   }
 
-  // Multi-layered pixel-art tree with tapered trunk, angled branches & multi-tiered canopy cards
-  _buildPixelTree(group, x, y, z, paletteKey = 'blossom', scale = 1.0) {
+  _buildPixelTree(x, y, z, paletteKey = 'blossom', scale = 1.0) {
+    this._trees.push({ x, y, z, paletteKey, scale });
+  }
+
+  // Multi-layered pixel-art trees (tapered trunk, angled branches, multi-tiered canopy cards),
+  // drawn as one bark and one foliage InstancedMesh per palette
+  _buildTreeInstances(group) {
+    if (!this._trees.length) return;
+
+    const trunkGeo = this._track(mergeParts([
+      [new THREE.CylinderGeometry(0.16, 0.25, 0.32, 7), 0, 0.16, 0],
+      [new THREE.CylinderGeometry(0.10, 0.16, 1.38, 7), 0, 0.92, 0],
+      [new THREE.CylinderGeometry(0.045, 0.08, 0.82, 6), -0.24, 1.28, 0.05, 0.15, 0, 0.62],
+      [new THREE.CylinderGeometry(0.045, 0.08, 0.82, 6), 0.24, 1.34, -0.04, -0.15, 0, -0.58],
+      [new THREE.CylinderGeometry(0.045, 0.08, 0.82, 6), 0.02, 1.48, 0.18, 0.48, 0, 0.12],
+    ]));
+    const cardGeo = new THREE.PlaneGeometry(1.85, 1.65);
+    // Lower skirt, mid-tier clusters, and upper sunlit crown, ordered back to front for alpha blending
+    const foliageGeo = this._track(mergeParts([
+      [cardGeo, 0.58, 1.56, -0.18, 0, -0.38, 0, 0.88],
+      [cardGeo, -0.28, 2.08, -0.12, 0, -0.22, 0, 0.78],
+      [cardGeo, 0, 1.85, 0, 0, 0.05, 0, 1.0],
+      [cardGeo, 0, 2.28, 0, 0, 0.12, 0, 0.68],
+      [cardGeo, 0.32, 2.04, 0.12, 0, 0.62, 0, 0.76],
+      [cardGeo, 0, 1.72, 0.14, 0, Math.PI * 0.38, 0, 0.94],
+      [cardGeo, -0.58, 1.52, 0.22, 0, 0.38, 0, 0.88],
+    ]));
     const barkMat = this._track(new THREE.MeshStandardMaterial({
       color: '#3c261c',
       roughness: 0.92,
     }));
 
-    // Flared root plinth + tapered lower & upper trunk
-    const rootGeo = this._track(new THREE.CylinderGeometry(0.16 * scale, 0.25 * scale, 0.32 * scale, 7));
-    const root = new THREE.Mesh(rootGeo, barkMat);
-    root.position.set(x, y + 0.16 * scale, z);
-    root.castShadow = true;
-    group.add(root);
-
-    const trunkGeo = this._track(new THREE.CylinderGeometry(0.10 * scale, 0.16 * scale, 1.38 * scale, 7));
-    const trunk = new THREE.Mesh(trunkGeo, barkMat);
-    trunk.position.set(x, y + 0.92 * scale, z);
-    trunk.castShadow = true;
-    group.add(trunk);
-
-    // Angled primary branches
-    const branchGeo = this._track(new THREE.CylinderGeometry(0.045 * scale, 0.08 * scale, 0.82 * scale, 6));
-    for (const [bx, by, bz, rz, rx] of [
-      [-0.24 * scale, 1.28 * scale, 0.05 * scale, 0.62, 0.15],
-      [0.24 * scale, 1.34 * scale, -0.04 * scale, -0.58, -0.15],
-      [0.02 * scale, 1.48 * scale, 0.18 * scale, 0.12, 0.48],
-    ]) {
-      const br = new THREE.Mesh(branchGeo, barkMat);
-      br.position.set(x + bx, y + by, z + bz);
-      br.rotation.set(rx, 0, rz);
-      br.castShadow = true;
-      group.add(br);
-    }
-
-    const folTex = getFoliageTexture(paletteKey);
-    const folMat = this._track(new THREE.MeshStandardMaterial({
-      map: folTex,
-      alphaTest: 0.45,
-      transparent: true,
-      side: THREE.DoubleSide,
-      shadowSide: THREE.DoubleSide,
-      roughness: 0.85,
-    }));
-
-    const cardGeo = this._track(new THREE.PlaneGeometry(1.85 * scale, 1.65 * scale));
-    // Lower skirt, mid-tier clusters, and upper sunlit crown
-    const offsets = [
-      [0, 1.85 * scale, 0, 0.05, 1.0],
-      [-0.58 * scale, 1.52 * scale, 0.22 * scale, 0.38, 0.88],
-      [0.58 * scale, 1.56 * scale, -0.18 * scale, -0.38, 0.88],
-      [0, 1.72 * scale, 0.14 * scale, Math.PI * 0.38, 0.94],
-      [-0.28 * scale, 2.08 * scale, -0.12 * scale, -0.22, 0.78],
-      [0.32 * scale, 2.04 * scale, 0.12 * scale, 0.62, 0.76],
-      [0, 2.28 * scale, 0, 0.12, 0.68],
-    ];
-    for (const [ox, oy, oz, rotY, s] of offsets) {
-      const card = new THREE.Mesh(cardGeo, folMat);
-      card.position.set(x + ox, y + oy, z + oz);
-      card.rotation.y = rotY;
-      card.scale.set(s, s, s);
-      card.castShadow = true;
-      card.receiveShadow = true;
-      group.add(card);
+    for (const paletteKey of new Set(this._trees.map((t) => t.paletteKey))) {
+      const trees = this._trees.filter((t) => t.paletteKey === paletteKey).sort((a, b) => a.z - b.z);
+      const foliageMat = this._track(new THREE.MeshStandardMaterial({
+        map: getFoliageTexture(paletteKey),
+        alphaTest: 0.45,
+        transparent: true,
+        side: THREE.DoubleSide,
+        shadowSide: THREE.DoubleSide,
+        roughness: 0.85,
+      }));
+      const bark = this._track(new THREE.InstancedMesh(trunkGeo, barkMat, trees.length));
+      const foliage = this._track(new THREE.InstancedMesh(foliageGeo, foliageMat, trees.length));
+      const m = new THREE.Matrix4();
+      trees.forEach((t, i) => {
+        m.makeScale(t.scale, t.scale, t.scale).setPosition(t.x, t.y, t.z);
+        bark.setMatrixAt(i, m);
+        foliage.setMatrixAt(i, m);
+      });
+      bark.castShadow = true;
+      foliage.castShadow = true;
+      foliage.receiveShadow = true;
+      group.add(bark, foliage);
     }
   }
 
@@ -1285,12 +1382,12 @@ export class HD2DDioramaRenderer {
     }
 
     // Spread multi-layered pixel trees cleanly outward behind rear railing (z < -3.0)
-    this._buildPixelTree(group, -15.6, -0.2, -3.6, treePal, 1.22);
-    this._buildPixelTree(group, -12.2, 0, -3.1, treePal, 1.15);
-    this._buildPixelTree(group, -8.8, -0.25, -4.4, treePal, 1.32);
-    this._buildPixelTree(group, 8.8, -0.25, -4.4, treePal, 1.30);
-    this._buildPixelTree(group, 12.2, 0, -3.1, treePal, 1.15);
-    this._buildPixelTree(group, 15.6, -0.2, -3.6, treePal, 1.22);
+    this._buildPixelTree(-15.6, -0.2, -3.6, treePal, 1.22);
+    this._buildPixelTree(-12.2, 0, -3.1, treePal, 1.15);
+    this._buildPixelTree(-8.8, -0.25, -4.4, treePal, 1.32);
+    this._buildPixelTree(8.8, -0.25, -4.4, treePal, 1.30);
+    this._buildPixelTree(12.2, 0, -3.1, treePal, 1.15);
+    this._buildPixelTree(15.6, -0.2, -3.6, treePal, 1.22);
   }
 
   // ==================== ARCHETYPE 2: HIGHWAY MULTI-LAYER DIORAMA ====================
@@ -1446,11 +1543,9 @@ export class HD2DDioramaRenderer {
       group.add(bulb);
 
       if (Math.abs(lx) < 10) {
-        const pl = new THREE.PointLight(theme.lanternColor, theme.lanternIntensity * 0.95, 8.5, 2);
-        pl.position.set(lx, 3.2, -1.2);
-        group.add(pl);
-        this._lanternLights.push({
-          light: pl,
+        this._lanterns.push({
+          position: new THREE.Vector3(lx, 3.2, -1.2),
+          range: 8.5,
           baseIntensity: theme.lanternIntensity * 0.95,
           phase: lx * 0.5,
           mat: null,
@@ -1553,156 +1648,13 @@ export class HD2DDioramaRenderer {
       laneConfigs.push({ y: -3.45, z: -11.0, dir: -1, spd: 0.078 });
     }
 
-    const headMat = this._track(new THREE.MeshBasicMaterial({ color: '#fff7cc' }));
-    const tailMat = this._track(new THREE.MeshBasicMaterial({ color: '#ff3355' }));
-    const carWindowMat = this._track(new THREE.MeshStandardMaterial({
-      color: '#0f172a',
-      roughness: 0.12,
-      metalness: 0.85,
-    }));
-    const carTireMat = this._track(new THREE.MeshStandardMaterial({
-      color: '#111827',
-      roughness: 0.88,
-      metalness: 0.08,
-    }));
-    const carUnderMat = this._track(new THREE.MeshStandardMaterial({
-      color: '#1e293b',
-      roughness: 0.72,
-      metalness: 0.35,
-    }));
-    const carTrimMat = this._track(new THREE.MeshStandardMaterial({
-      color: '#cbd5e1',
-      roughness: 0.25,
-      metalness: 0.88,
-    }));
-    const coneTex = getHeadlightConeTexture();
-    const coneMat = this._track(new THREE.MeshBasicMaterial({
-      map: coneTex,
-      color: '#fff4cc',
-      transparent: true,
-      opacity: 0.28,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-    }));
-    const carBodyColors = ['#e2e8f0', '#94a3b8', '#ef4444', '#3b82f6', '#f59e0b'];
-    const carMats = carBodyColors.map((c) => this._track(new THREE.MeshStandardMaterial({
-      color: c,
-      roughness: 0.34,
-      metalness: 0.56,
-    })));
-
-    // Shared sculpted car geometries for clean GPU instancing/reuse
-    const carGeos = {
-      under: this._track(new THREE.BoxGeometry(1.16, 0.07, 0.48)),
-      chassis: this._track(new THREE.BoxGeometry(1.10, 0.16, 0.48)),
-      hood: this._track(new THREE.BoxGeometry(0.36, 0.11, 0.44)),
-      trunk: this._track(new THREE.BoxGeometry(0.24, 0.12, 0.44)),
-      cabin: this._track(new THREE.BoxGeometry(0.46, 0.16, 0.40)),
-      windshield: this._track(new THREE.BoxGeometry(0.22, 0.15, 0.38)),
-      rearGlass: this._track(new THREE.BoxGeometry(0.20, 0.15, 0.38)),
-      roof: this._track(new THREE.BoxGeometry(0.36, 0.035, 0.39)),
-      trim: this._track(new THREE.BoxGeometry(0.94, 0.024, 0.50)),
-      wheelWell: this._track(new THREE.BoxGeometry(0.24, 0.12, 0.10)),
-      tire: this._track(new THREE.CylinderGeometry(0.105, 0.105, 0.07, 10)),
-      head: this._track(new THREE.BoxGeometry(0.05, 0.06, 0.10)),
-      tail: this._track(new THREE.BoxGeometry(0.05, 0.06, 0.12)),
-      cone: this._track(new THREE.PlaneGeometry(1.15, 0.46)),
-    };
-    carGeos.tire.rotateX(Math.PI / 2);
-    carGeos.cone.rotateX(-Math.PI / 2);
-
-    for (let li = 0; li < laneConfigs.length; li++) {
-      const lc = laneConfigs[li];
+    for (const lc of laneConfigs) {
       const roadSlab = this._makeBox(56, 0.28, 1.65, asphaltMat);
       roadSlab.position.set(0, lc.y - 0.14, lc.z);
       roadSlab.receiveShadow = true;
       group.add(roadSlab);
-
-      // Spawn 6 sculpted animated 3D miniature cars across wide 52-unit span
-      for (let c = 0; c < 6; c++) {
-        const bodyMat = carMats[(li + c) % carMats.length];
-        const carGroup = new THREE.Group();
-
-        // Dark undercarriage & bumper trim
-        const under = new THREE.Mesh(carGeos.under, carUnderMat);
-        under.position.set(0, 0.09, 0);
-        carGroup.add(under);
-
-        // Tapered lower chassis + sloped hood & trunk
-        const chassis = new THREE.Mesh(carGeos.chassis, bodyMat);
-        chassis.position.set(0, 0.19, 0);
-        carGroup.add(chassis);
-
-        const hood = new THREE.Mesh(carGeos.hood, bodyMat);
-        hood.position.set(0.35, 0.23, 0);
-        hood.rotation.z = -0.14;
-        carGroup.add(hood);
-
-        const trunk = new THREE.Mesh(carGeos.trunk, bodyMat);
-        trunk.position.set(-0.40, 0.24, 0);
-        trunk.rotation.z = 0.09;
-        carGroup.add(trunk);
-
-        // Sloped aerodynamic tinted glass greenhouse cabin + painted roof cap
-        const cabin = new THREE.Mesh(carGeos.cabin, carWindowMat);
-        cabin.position.set(-0.04, 0.34, 0);
-        carGroup.add(cabin);
-
-        const windshield = new THREE.Mesh(carGeos.windshield, carWindowMat);
-        windshield.position.set(0.18, 0.32, 0);
-        windshield.rotation.z = -0.58;
-        carGroup.add(windshield);
-
-        const rearGlass = new THREE.Mesh(carGeos.rearGlass, carWindowMat);
-        rearGlass.position.set(-0.26, 0.32, 0);
-        rearGlass.rotation.z = 0.52;
-        carGroup.add(rearGlass);
-
-        const roof = new THREE.Mesh(carGeos.roof, bodyMat);
-        roof.position.set(-0.05, 0.425, 0);
-        carGroup.add(roof);
-
-        // Side metallic beltline trim
-        const trim = new THREE.Mesh(carGeos.trim, carTrimMat);
-        trim.position.set(0, 0.18, 0);
-        carGroup.add(trim);
-
-        // 4 recessed dark cylindrical wheels & wheel-arch recesses
-        for (const wx of [-0.35, 0.35]) {
-          for (const wz of [-0.22, 0.22]) {
-            const well = new THREE.Mesh(carGeos.wheelWell, carUnderMat);
-            well.position.set(wx, 0.14, wz * 0.92);
-            carGroup.add(well);
-
-            const tire = new THREE.Mesh(carGeos.tire, carTireMat);
-            tire.position.set(wx, 0.105, wz);
-            carGroup.add(tire);
-          }
-        }
-
-        // Glowing headlights, red taillights, and soft additive forward light-cones
-        for (const lz of [-0.15, 0.15]) {
-          const hl = new THREE.Mesh(carGeos.head, headMat);
-          hl.position.set(0.56, 0.19, lz);
-          carGroup.add(hl);
-          const tl = new THREE.Mesh(carGeos.tail, tailMat);
-          tl.position.set(-0.57, 0.21, lz);
-          carGroup.add(tl);
-        }
-        const lightCone = new THREE.Mesh(carGeos.cone, coneMat);
-        lightCone.position.set(1.16, 0.055, 0);
-        carGroup.add(lightCone);
-
-        if (lc.dir < 0) {
-          carGroup.rotation.y = Math.PI;
-        }
-        const startX = -24 + c * 8.6 + (li * 2.3);
-        carGroup.position.set(startX, lc.y, lc.z);
-        group.add(carGroup);
-        this._trafficCars.push({ group: carGroup, dir: lc.dir, speed: lc.spd, span: 26 });
-      }
     }
+    this._buildTraffic(group, laneConfigs);
 
     // Stepped multi-tier architectural city skyscrapers with curtain-wall facade textures
     const isNeonCity = stageDef.id === 'tokyo_shibuya'
@@ -1793,6 +1745,87 @@ export class HD2DDioramaRenderer {
         upperSign.position.set(tx, roofY - 0.35, tz + phD * 0.5 + 0.04);
         group.add(upperSign);
       }
+    }
+  }
+
+  // Sculpted animated 3D miniature cars, 6 per lane across a wide 52-unit span. Every car shares one
+  // InstancedMesh per material, all driven by a single instance matrix buffer.
+  _buildTraffic(group, laneConfigs) {
+    const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+    const wheelXZ = [[-0.35, -0.22], [-0.35, 0.22], [0.35, -0.22], [0.35, 0.22]];
+    const lampZ = [-0.15, 0.15];
+    const tireGeo = new THREE.CylinderGeometry(0.105, 0.105, 0.07, 10).rotateX(Math.PI / 2);
+    const wheelWellGeo = box(0.24, 0.12, 0.10);
+    const headGeo = box(0.05, 0.06, 0.10);
+    const tailGeo = box(0.05, 0.06, 0.12);
+
+    const bodyMat = new THREE.MeshStandardMaterial({ roughness: 0.34, metalness: 0.56 });
+    const layers = [
+      // Lower chassis, sloped hood & trunk, roof cap (tinted per car)
+      [bodyMat, [
+        [box(1.10, 0.16, 0.48), 0, 0.19, 0],
+        [box(0.36, 0.11, 0.44), 0.35, 0.23, 0, 0, 0, -0.14],
+        [box(0.24, 0.12, 0.44), -0.40, 0.24, 0, 0, 0, 0.09],
+        [box(0.36, 0.035, 0.39), -0.05, 0.425, 0],
+      ]],
+      // Undercarriage & wheel-arch recesses
+      [new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.72, metalness: 0.35 }), [
+        [box(1.16, 0.07, 0.48), 0, 0.09, 0],
+        ...wheelXZ.map(([x, z]) => [wheelWellGeo, x, 0.14, z * 0.92]),
+      ]],
+      // Tinted glass greenhouse: cabin, windshield, rear glass
+      [new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.12, metalness: 0.85 }), [
+        [box(0.46, 0.16, 0.40), -0.04, 0.34, 0],
+        [box(0.22, 0.15, 0.38), 0.18, 0.32, 0, 0, 0, -0.58],
+        [box(0.20, 0.15, 0.38), -0.26, 0.32, 0, 0, 0, 0.52],
+      ]],
+      // Side metallic beltline trim
+      [new THREE.MeshStandardMaterial({ color: '#cbd5e1', roughness: 0.25, metalness: 0.88 }), [
+        [box(0.94, 0.024, 0.50), 0, 0.18, 0],
+      ]],
+      [new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.88, metalness: 0.08 }),
+        wheelXZ.map(([x, z]) => [tireGeo, x, 0.105, z])],
+      [new THREE.MeshBasicMaterial({ color: '#fff7cc' }), lampZ.map((z) => [headGeo, 0.56, 0.19, z])],
+      [new THREE.MeshBasicMaterial({ color: '#ff3355' }), lampZ.map((z) => [tailGeo, -0.57, 0.21, z])],
+      // Soft additive headlight cone
+      [new THREE.MeshBasicMaterial({
+        map: getHeadlightConeTexture(),
+        color: '#fff4cc',
+        transparent: true,
+        opacity: 0.28,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      }), [
+        [new THREE.PlaneGeometry(1.15, 0.46).rotateX(-Math.PI / 2), 1.16, 0.055, 0],
+      ]],
+    ];
+
+    const carsPerLane = 6;
+    const count = laneConfigs.length * carsPerLane;
+    const matrices = new THREE.InstancedBufferAttribute(new Float32Array(count * 16), 16);
+    matrices.setUsage(THREE.DynamicDrawUsage);
+    this._trafficMatrices = matrices;
+
+    const bodyColors = ['#e2e8f0', '#94a3b8', '#ef4444', '#3b82f6', '#f59e0b'].map((c) => new THREE.Color(c));
+    const carColors = [];
+    const m = new THREE.Matrix4();
+    laneConfigs.forEach((lc, li) => {
+      for (let c = 0; c < carsPerLane; c++) {
+        const x = -24 + c * 8.6 + li * 2.3;
+        m.makeRotationY(lc.dir < 0 ? Math.PI : 0).setPosition(x, lc.y, lc.z);
+        m.toArray(matrices.array, this._trafficCars.length * 16);
+        carColors.push(bodyColors[(li + c) % bodyColors.length]);
+        this._trafficCars.push({ x, dir: lc.dir, speed: lc.spd, span: 26 });
+      }
+    });
+
+    for (const [mat, parts] of layers) {
+      const mesh = this._track(new THREE.InstancedMesh(this._track(mergeParts(parts)), this._track(mat), count));
+      mesh.instanceMatrix = matrices;
+      mesh.frustumCulled = false; // three caches instance bounds, and the cars move
+      if (mat === bodyMat) carColors.forEach((col, i) => mesh.setColorAt(i, col));
+      group.add(mesh);
     }
   }
 
@@ -2013,10 +2046,10 @@ export class HD2DDioramaRenderer {
 
     if (id === 'mt_fuji' || id === 'yellowstone' || id === 'machu_picchu' || id === 'rio_corcovado') {
       const folKey = id === 'mt_fuji' ? 'blossom' : 'cypress';
-      this._buildPixelTree(group, -15.0, 0, -3.4, folKey, 1.25);
-      this._buildPixelTree(group, -11.4, 0, -3.0, folKey, 1.18);
-      this._buildPixelTree(group, 11.4, 0, -3.0, folKey, 1.18);
-      this._buildPixelTree(group, 15.0, 0, -3.4, folKey, 1.25);
+      this._buildPixelTree(-15.0, 0, -3.4, folKey, 1.25);
+      this._buildPixelTree(-11.4, 0, -3.0, folKey, 1.18);
+      this._buildPixelTree(11.4, 0, -3.0, folKey, 1.18);
+      this._buildPixelTree(15.0, 0, -3.4, folKey, 1.25);
     }
   }
 
@@ -2197,12 +2230,12 @@ export class HD2DDioramaRenderer {
     }
 
     // Snow-laden multi-layered 3D pixel pine trees spread outward
-    this._buildPixelTree(group, -15.6, -0.1, -3.4, 'snowPine', 1.22);
-    this._buildPixelTree(group, -11.4, 0, -3.1, 'snowPine', 1.15);
-    this._buildPixelTree(group, -4.6, -0.2, -4.2, 'snowPine', 0.98);
-    this._buildPixelTree(group, 4.6, -0.2, -4.2, 'snowPine', 0.98);
-    this._buildPixelTree(group, 11.4, 0, -3.1, 'snowPine', 1.15);
-    this._buildPixelTree(group, 15.6, -0.1, -3.4, 'snowPine', 1.22);
+    this._buildPixelTree(-15.6, -0.1, -3.4, 'snowPine', 1.22);
+    this._buildPixelTree(-11.4, 0, -3.1, 'snowPine', 1.15);
+    this._buildPixelTree(-4.6, -0.2, -4.2, 'snowPine', 0.98);
+    this._buildPixelTree(4.6, -0.2, -4.2, 'snowPine', 0.98);
+    this._buildPixelTree(11.4, 0, -3.1, 'snowPine', 1.15);
+    this._buildPixelTree(15.6, -0.1, -3.4, 'snowPine', 1.22);
   }
 
   _buildGeyserRig(group) {
@@ -2339,6 +2372,30 @@ export class HD2DDioramaRenderer {
     this.camera.updateMatrixWorld();
   }
 
+  // Redraw and re-upload a fighter's sprite only when its pose has changed. Returns false if there is no sprite.
+  _refreshFighterTexture(slot, f, frame, getFighterCanvas) {
+    const signature = getPoseSignature(f);
+    const age = Math.abs(frame - slot.drawnFrame);
+    const maxAge = CONTINUOUS_POSES.has(f.state) ? 1 : HELD_POSE_REFRESH_FRAMES;
+    if (slot.fighter === f && slot.signature === signature && age < maxAge) return true;
+
+    const srcCanvas = getFighterCanvas(f, frame);
+    if (!srcCanvas) return false;
+
+    if (slot.canvas.width !== srcCanvas.width || slot.canvas.height !== srcCanvas.height) {
+      slot.canvas.width = srcCanvas.width || 160;
+      slot.canvas.height = srcCanvas.height || 160;
+      slot.ctx.imageSmoothingEnabled = false;
+    }
+    slot.ctx.clearRect(0, 0, slot.canvas.width, slot.canvas.height);
+    slot.ctx.drawImage(srcCanvas, 0, 0);
+    slot.tex.needsUpdate = true;
+    slot.fighter = f;
+    slot.signature = signature;
+    slot.drawnFrame = frame;
+    return true;
+  }
+
   _updateFighterBillboards(fighters, frame, getFighterCanvas) {
     for (let i = 0; i < 2; i++) {
       const slot = this._fighterSlots[i];
@@ -2348,20 +2405,10 @@ export class HD2DDioramaRenderer {
         continue;
       }
 
-      const srcCanvas = getFighterCanvas(f, frame);
-      if (!srcCanvas) {
+      if (!this._refreshFighterTexture(slot, f, frame, getFighterCanvas)) {
         slot.mesh.visible = false;
         continue;
       }
-
-      if (slot.canvas.width !== srcCanvas.width || slot.canvas.height !== srcCanvas.height) {
-        slot.canvas.width = srcCanvas.width || 160;
-        slot.canvas.height = srcCanvas.height || 160;
-        slot.ctx.imageSmoothingEnabled = false;
-      }
-      slot.ctx.clearRect(0, 0, slot.canvas.width, slot.canvas.height);
-      slot.ctx.drawImage(srcCanvas, 0, 0);
-      slot.tex.needsUpdate = true;
 
       const fx = toWorldX(f.x);
       const fy = toWorldY(f.y);
@@ -2425,14 +2472,40 @@ export class HD2DDioramaRenderer {
     }
   }
 
+  // Point the capped light pool at the lanterns nearest the camera. Each light fades to zero as the first
+  // unlit lantern draws level with it, so handing the light over never pops.
+  _assignLanternLights() {
+    const lanterns = this._lanterns;
+    const pool = this._lanternPool;
+    for (const l of lanterns) l.distance = Math.abs(l.position.x - this._camPos.x);
+    lanterns.sort((a, b) => a.distance - b.distance);
+    const cutoff = lanterns[pool.length]?.distance ?? Infinity;
+    for (let i = pool.length; i < lanterns.length; i++) lanterns[i].lit = 0;
+    for (let i = 0; i < pool.length; i++) {
+      const light = pool[i];
+      const l = lanterns[i];
+      if (!l) {
+        light.intensity = 0;
+        continue;
+      }
+      light.position.copy(l.position);
+      light.color.set(this._theme.lanternColor);
+      light.distance = l.range;
+      l.lit = Math.min(1, (cutoff - l.distance) / LANTERN_FADE);
+      light.intensity = l.baseIntensity * l.flicker * l.lit;
+    }
+  }
+
   _animateDiorama(stageCtrl, frame) {
     const t = frame * 0.01667;
 
     // 1. Flickering warm amber lanterns
-    for (const l of this._lanternLights) {
-      const flicker = 0.88 + 0.12 * Math.sin(t * 7.3 + l.phase) * Math.cos(t * 3.1 + l.phase * 1.7);
-      l.light.intensity = l.baseIntensity * flicker;
-      if (l.mat) l.mat.emissiveIntensity = 2.6 * flicker;
+    for (const l of this._lanterns) {
+      l.flicker = 0.88 + 0.12 * Math.sin(t * 7.3 + l.phase) * Math.cos(t * 3.1 + l.phase * 1.7);
+    }
+    this._assignLanternLights();
+    for (const l of this._lanterns) {
+      if (l.mat) l.mat.emissiveIntensity = (2.6 + (1 - l.lit) * UNLIT_GLASS_BOOST) * l.flicker;
     }
 
     // 2. Gently rippling reflective water planes
@@ -2448,14 +2521,13 @@ export class HD2DDioramaRenderer {
     }
 
     // 3. Multi-lane animated highway traffic cars
-    for (const car of this._trafficCars) {
-      car.group.position.x += car.dir * car.speed;
-      if (car.dir > 0 && car.group.position.x > car.span) {
-        car.group.position.x = -car.span;
-      } else if (car.dir < 0 && car.group.position.x < -car.span) {
-        car.group.position.x = car.span;
-      }
+    for (let i = 0; i < this._trafficCars.length; i++) {
+      const car = this._trafficCars[i];
+      car.x += car.dir * car.speed;
+      if (Math.abs(car.x) > car.span && car.x * car.dir > 0) car.x = -car.dir * car.span;
+      this._trafficMatrices.array[i * 16 + 12] = car.x;
     }
+    if (this._trafficMatrices) this._trafficMatrices.needsUpdate = true;
 
     // 4. Spinning Hoover Dam / Santa Workshop hydro-turbines & dynamo rings
     for (const tb of this._turbines) {
@@ -2530,8 +2602,10 @@ export class HD2DDioramaRenderer {
       const wantId = stageCtrl.def.id;
       const wantLayer = stageCtrl.layerIndex ?? 0;
       if (wantId !== this._stageId || wantLayer !== this._layerIndex) {
-        this.setStage(stageCtrl.def, wantLayer);
+        this._buildStage(stageCtrl.def, wantLayer);
       }
+    } else if (this._pendingStage) {
+      this._buildStage(...this._pendingStage);
     }
 
     // Late-bind backdrop texture if ASSETS.stages finished loading after setStage()
