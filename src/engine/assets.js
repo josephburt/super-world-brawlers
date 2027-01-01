@@ -31,6 +31,10 @@ export const ASSETS = {
   fighters: {},
   portraits: {},
   ready: false,
+  loaded: 0,
+  total: 0,
+  failed: 0,
+  failedKeys: [],
 };
 
 function loadImage(src) {
@@ -42,26 +46,56 @@ function loadImage(src) {
   });
 }
 
-export async function preloadAllAssets() {
+export async function preloadAllAssets(onProgress = null) {
   const jobs = [];
+  const total = STAGE_KEYS.length + FIGHTER_IDS.length * 2;
+  ASSETS.loaded = 0;
+  ASSETS.total = total;
+  ASSETS.failed = 0;
+  ASSETS.failedKeys = [];
+
+  const emitProgress = () => {
+    if (typeof onProgress === 'function') {
+      onProgress({
+        loaded: ASSETS.loaded,
+        total: ASSETS.total,
+        failed: ASSETS.failed,
+        failedKeys: ASSETS.failedKeys,
+      });
+    }
+  };
+
+  emitProgress();
+
+  const track = (key, src, onSuccess) =>
+    loadImage(src).then((img) => {
+      if (img) {
+        onSuccess(img);
+      } else {
+        ASSETS.failed += 1;
+        ASSETS.failedKeys.push(key);
+      }
+      ASSETS.loaded += 1;
+      emitProgress();
+    });
 
   for (const key of STAGE_KEYS) {
     jobs.push(
-      loadImage(`./assets/stages/${key}.png`).then((img) => {
-        if (img) ASSETS.stages[key] = img;
+      track(`stage:${key}`, `./assets/stages/${key}.png`, (img) => {
+        ASSETS.stages[key] = img;
       })
     );
   }
 
   for (const id of FIGHTER_IDS) {
     jobs.push(
-      loadImage(`./assets/fighters/${id}.png`).then((img) => {
-        if (img) ASSETS.fighters[id] = img;
+      track(`fighter:${id}`, `./assets/fighters/${id}.png`, (img) => {
+        ASSETS.fighters[id] = img;
       })
     );
     jobs.push(
-      loadImage(`./assets/fighters/${id}_portrait.png`).then((img) => {
-        if (img) ASSETS.portraits[id] = img;
+      track(`portrait:${id}`, `./assets/fighters/${id}_portrait.png`, (img) => {
+        ASSETS.portraits[id] = img;
       })
     );
   }

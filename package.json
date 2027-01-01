@@ -12,6 +12,9 @@
     "vite": "^6.2.0"
   },
   "dependencies": {
+    "@fontsource/chakra-petch": "^6.0.2",
+    "@fontsource/pixelify-sans": "^6.0.1",
+    "@fontsource/silkscreen": "^6.0.0",
     "three": "^0.187.0"
   }
 }
