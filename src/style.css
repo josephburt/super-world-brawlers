@@ -99,14 +99,14 @@ html, body {
 
 #glow-canvas {
   pointer-events: none;
-  mix-blend-mode: screen;
-  filter: blur(8px) saturate(1.45);
   opacity: 0.72;
   transition: opacity 0.2s;
 }
 
-#screen-frame.mode-raw #glow-canvas {
+#screen-frame.mode-raw #glow-canvas,
+#screen-frame.mode-hd2d #glow-canvas {
   opacity: 0;
+  visibility: hidden;
 }
 
 #crt-overlay {
@@ -141,11 +141,6 @@ html, body {
 }
 
 /* HIGH-FIDELITY HD-2D MODE (Three.js WebGL owns real tilt-shift DoF & bloom) */
-#screen-frame.mode-hd2d #glow-canvas {
-  opacity: 0.75;
-  filter: blur(10px) saturate(1.45) brightness(1.06);
-}
-
 #screen-frame.mode-hd2d #game-canvas {
   filter: none;
 }
@@ -200,6 +195,22 @@ html, body {
 
 #ui-overlay.interactive {
   pointer-events: auto;
+}
+
+#match-hud {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  pointer-events: none;
+}
+
+#match-hud [hidden],
+.center-banner[hidden],
+.banner-sub[hidden],
+.snes-pad-vis[hidden],
+.deck-meter[hidden] {
+  display: none !important;
 }
 
 /* Bottom Arcade Bar */
@@ -1253,6 +1264,28 @@ html, body {
   background: linear-gradient(270deg, rgba(6, 10, 24, 0.86) 0%, rgba(6, 10, 24, 0.3) 100%);
   border-left: none;
   border-right: 3px solid currentColor;
+}
+
+#perf-debug {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 12;
+  pointer-events: none;
+  font-family: var(--font-ui), monospace;
+  font-size: 10px;
+  line-height: 1.45;
+  color: #d9f99d;
+  background: rgba(6, 10, 18, 0.78);
+  border: 1px solid rgba(163, 230, 53, 0.45);
+  border-radius: 4px;
+  padding: 5px 8px;
+  white-space: pre;
+  text-shadow: 1px 1px 0 #05060c;
+}
+
+#perf-debug[hidden] {
+  display: none;
 }
 
 @keyframes sf3FeedPop {

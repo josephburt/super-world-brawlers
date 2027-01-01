@@ -7,6 +7,15 @@ const STAGE_KEYS = [
   'yellowstone',
   'grand_canyon', 'grand_canyon_floor',
   'golden_gate', 'golden_gate_fog',
+  // Stream D unique landmarks (World Tour + polar) — painted 1536x864, no hue-rotate clones
+  'paris_l2', 'paris_l1', 'paris_l0',
+  'rome_l1', 'rome_l0',
+  'times_l1', 'times_l0',
+  'tokyo_l3', 'tokyo_l2', 'tokyo_l1', 'tokyo_l0',
+  'giza_l0',
+  'dubai_l3', 'dubai_l2', 'dubai_l1', 'dubai_l0',
+  'north_pole_l1', 'north_pole_l0',
+  'antarctica_l1', 'antarctica_l0',
 ];
 
 const FIGHTER_IDS = [

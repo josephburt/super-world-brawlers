@@ -203,10 +203,10 @@ export const STAGES = [
     id: 'times_square', name: 'TIMES SQUARE NYC', region: 'CITIES',
     subtitle: 'BROADWAY NEON SKYBRIDGE • NEW YORK, NY',
     badge: '2 BREAKABLE LAYERS!', bgm: 'times_square', material: 'glass',
-    thumb: './assets/stages/dallas_l3.png', thumbFilter: 'hue-rotate(-55deg) saturate(1.55)',
+    thumb: './assets/stages/times_l1.png', thumbFilter: '',
     layers: [
-      { level: 1, name: 'L1: BILLBOARD SKYBRIDGE', imgKey: 'dallas_l5', hp: 115, filter: 'hue-rotate(-58deg) saturate(1.55) contrast(1.1)' },
-      { level: 0, name: 'L0: MIDNIGHT BROADWAY DECK', imgKey: 'dallas_l0', hp: 0, filter: 'hue-rotate(-45deg) saturate(1.45) brightness(1.1)' },
+      { level: 1, name: 'L1: BILLBOARD SKYBRIDGE', imgKey: 'times_l1', hp: 115, filter: '' },
+      { level: 0, name: 'L0: MIDNIGHT BROADWAY DECK', imgKey: 'times_l0', hp: 0, filter: '' },
     ],
   },
   {
@@ -679,8 +679,8 @@ export class StageController {
       rippleRegion(0, 115, 180, 95, 1.4, 0.06, 0.04, 6); // Pine trees gently swaying!
     }
 
-    // 6. DALLAS HIGH FIVE / TOKYO SHIBUYA / L.A. STACK / HIGHWAYS: Multi-Lane Glowing Traffic Streaks & Asphalt Reflections!
-    if (layer.imgKey.startsWith('dallas_')) {
+    // 6. DALLAS HIGH FIVE / TOKYO SHIBUYA / TIMES SQUARE / L.A. STACK / HIGHWAYS: Multi-Lane Glowing Traffic Streaks & Asphalt Reflections!
+    if (layer.imgKey.startsWith('dallas_') || layer.imgKey.startsWith('tokyo_') || layer.imgKey.startsWith('times_')) {
       const lanes = [
         { y: 204, dir: 1, spd: 2.2, count: 3, len: 10, h: 1.5, alpha: 0.72 },
         { y: 218, dir: -1, spd: 3.1, count: 3, len: 14, h: 2.0, alpha: 0.85 },
