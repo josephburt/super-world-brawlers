@@ -1,4 +1,5 @@
 // Asset Preloader for 16-Bit SNES Stages, Fighter Sprite Strips & Portraits
+import { ROSTER } from '../fighters/roster.js';
 
 const STAGE_KEYS = [
   'dallas_l5', 'dallas_l4', 'dallas_l3', 'dallas_l2', 'dallas_l1', 'dallas_l0',
@@ -18,13 +19,8 @@ const STAGE_KEYS = [
   'antarctica_l1', 'antarctica_l0',
 ];
 
-const FIGHTER_IDS = [
-  'elon', 'sam', 'zuck', 'jensen',
-  'aoc', 'vivek', 'andrew', 'lina',
-  'lebron', 'snoop', 'therock', 'taylor', 'trump', 'santa',
-  'ramsay', 'putin',
-  'messi', 'ronaldo', 'kimjongun', 'xijinping',
-];
+// Stream C: every roster fighter owns a bespoke sheet + portrait (no clones).
+const FIGHTER_IDS = ROSTER.map((f) => f.id);
 
 export const ASSETS = {
   stages: {},

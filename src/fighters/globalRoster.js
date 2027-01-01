@@ -6,7 +6,7 @@ export function buildGlobalFighters(makeFighter) {
     // ==================== WORLD LEADERS & GLOBAL TECH (20) ====================
     makeFighter({
       id: 'putin', name: 'PUTIN', fullName: 'VLADIMIR PUTIN', category: 'WORLD LEADERS',
-      spriteBase: 'therock', hueShift: 185, title: 'THE KREMLIN JUDOKA', archetype: 'JUDO GRAPPLER', hometown: 'MOSCOW, RUSSIA',
+      title: 'THE KREMLIN JUDOKA', archetype: 'JUDO GRAPPLER', hometown: 'MOSCOW, RUSSIA',
       accent: '#dc2626', altAccent: '#38bdf8', stats: [9, 7, 8, 9],
       memeBio: 'Shirtless Siberian bear-rider — throws foes with black-belt Sambo judo slams and summons a sub-zero Red Square blizzard!',
       tauntText: 'SIBERIAN JUDO!', winQuote: '"Black belt in Sambo—Red Square winter claims another round!"',
@@ -17,7 +17,7 @@ export function buildGlobalFighters(makeFighter) {
     }),
     makeFighter({
       id: 'xijinping', name: 'XI JINPING', fullName: 'XI JINPING', category: 'WORLD LEADERS',
-      spriteBase: 'jensen', hueShift: 350, title: 'BEIJING • GREAT WALL', archetype: 'DEFENSIVE FORTRESS', hometown: 'BEIJING, CHINA',
+      title: 'BEIJING • GREAT WALL', archetype: 'DEFENSIVE FORTRESS', hometown: 'BEIJING, CHINA',
       accent: '#ef4444', altAccent: '#facc15', stats: [9, 6, 9, 10], walkSpeed: 3.3,
       memeBio: 'Fortifies behind the Great Firewall projectile reflector, zips across the arena on 350-km/h bullet trains, and drops Golden Dragon waves!',
       tauntText: 'GREAT FIREWALL!', winQuote: '"Great Firewall blocked every move—high-speed rail to victory!"',
@@ -28,7 +28,7 @@ export function buildGlobalFighters(makeFighter) {
     }),
     makeFighter({
       id: 'kimjongun', name: 'KIM JONG UN', fullName: 'KIM JONG UN', category: 'WORLD LEADERS',
-      spriteBase: 'therock', hueShift: 260, title: 'THE ROCKET MAN • PYONGYANG', archetype: 'EXPLOSIVE ZONER', hometown: 'PYONGYANG',
+      title: 'THE ROCKET MAN • PYONGYANG', archetype: 'EXPLOSIVE ZONER', hometown: 'PYONGYANG',
       accent: '#f97316', altAccent: '#ef4444', stats: [9, 6, 9, 8], walkSpeed: 3.25,
       memeBio: 'Peers intensely through giant field binoculars, rides a white mountain stallion, and launches comically oversized red rockets!',
       tauntText: 'CHECK THE BINOCULARS!', winQuote: '"Test launch successful—straight into the Sea of 16-Bit Pixels!"',
@@ -39,7 +39,7 @@ export function buildGlobalFighters(makeFighter) {
     }),
     makeFighter({
       id: 'soleimani', name: 'SOLEIMANI', fullName: 'QASEM SOLEIMANI (GLASS CANNON)', category: 'WORLD LEADERS',
-      spriteBase: 'vivek', hueShift: 160, title: 'JOKE FIGHTER • 1-TAP GLASS CANNON', archetype: 'GLASS CANNON / COMEDY', hometown: 'BAGHDAD AIRPORT',
+      title: 'JOKE FIGHTER • 1-TAP GLASS CANNON', archetype: 'GLASS CANNON / COMEDY', hometown: 'BAGHDAD AIRPORT',
       accent: '#94a3b8', altAccent: '#ef4444', stats: [6, 5, 5, 1], walkSpeed: 3.1, weight: 0.72,
       hpScale: 0.32, // Comedy Dan-Hibiki glass cannon: dramatically gets KO'd almost every single time!
       memeBio: 'Official 16-bit comedy glass-cannon joke character! Starts with 32% HP and featherweight ragdoll physics—gets hilariously launched into orbit on almost any big hit!',
@@ -51,7 +51,7 @@ export function buildGlobalFighters(makeFighter) {
     }),
     makeFighter({
       id: 'netanyahu', name: 'BIBI', fullName: 'BENJAMIN NETANYAHU', category: 'WORLD LEADERS',
-      spriteBase: 'jensen', hueShift: 215, title: 'PRIME MINISTER OF ISRAEL', archetype: 'DEFENSIVE ZONER', hometown: 'JERUSALEM',
+      title: 'PRIME MINISTER OF ISRAEL', archetype: 'DEFENSIVE ZONER', hometown: 'JERUSALEM',
       accent: '#38bdf8', altAccent: '#ffffff', stats: [8, 7, 9, 9],
       memeBio: 'Brings giant UN cartoon-bomb posters to the arena and intercepts every airborne fireball with an Iron Dome reflector!',
       tauntText: 'RED LINE CHART!', winQuote: '"Drawn right on the poster board—Iron Dome undefeated!"',
@@ -62,7 +62,7 @@ export function buildGlobalFighters(makeFighter) {
     }),
     makeFighter({
       id: 'mbs', name: 'MBS', fullName: 'MOHAMMED BIN SALMAN', category: 'WORLD LEADERS',
-      spriteBase: 'snoop', hueShift: 95, title: 'CROWN PRINCE • NEOM', archetype: 'HIGH-TECH ZONER', hometown: 'RIYADH, SAUDI ARABIA',
+      title: 'CROWN PRINCE • NEOM', archetype: 'HIGH-TECH ZONER', hometown: 'RIYADH, SAUDI ARABIA',
       accent: '#10b981', altAccent: '#facc15', stats: [8, 8, 10, 8],
       memeBio: 'Builds The Line 100-mile mirror city mid-combo, buys every pro sports league on Earth, and blasts emerald desert lasers!',
       tauntText: 'BUILD THE LINE!', winQuote: '"Vision 2030 complete—and just bought the entire arcade!"',
@@ -73,7 +73,7 @@ export function buildGlobalFighters(makeFighter) {
     }),
     makeFighter({
       id: 'erdogan', name: 'ERDOĞAN', fullName: 'RECEP TAYYIP ERDOĞAN', category: 'WORLD LEADERS',
-      spriteBase: 'andrew', hueShift: 345, title: 'PRESIDENT OF TÜRKİYE', archetype: 'HEAVY BRAWLER', hometown: 'ISTANBUL / ANKARA',
+      title: 'PRESIDENT OF TÜRKİYE', archetype: 'HEAVY BRAWLER', hometown: 'ISTANBUL / ANKARA',
       accent: '#dc2626', altAccent: '#f8fafc', stats: [9, 7, 8, 9],
       memeBio: 'Controls the Bosphorus Strait — blasts crescent-red Bayraktar drone strikes and heavy Anatolian power slams!',
       tauntText: 'BOSPHORUS LOCK!', winQuote: '"Bridge between two continents—undefeated across both!"',
@@ -84,7 +84,7 @@ export function buildGlobalFighters(makeFighter) {
     }),
     makeFighter({
       id: 'lula', name: 'LULA', fullName: 'LUIZ INÁCIO LULA DA SILVA', category: 'WORLD LEADERS',
-      spriteBase: 'jensen', hueShift: 75, title: 'PRESIDENT OF BRAZIL', archetype: 'ALL-ROUNDER', hometown: 'BRASÍLIA, BRAZIL',
+      title: 'PRESIDENT OF BRAZIL', archetype: 'ALL-ROUNDER', hometown: 'BRASÍLIA, BRAZIL',
       accent: '#22c55e', altAccent: '#facc15', stats: [8, 8, 8, 8],
       memeBio: 'Brings Copacabana carnival rhythm and Amazon emerald-gold energy waves straight onto the fighting floor!',
       tauntText: 'FAZ O L!!', winQuote: '"From the Amazon to Rio—champion of South America!"',
@@ -95,7 +95,7 @@ export function buildGlobalFighters(makeFighter) {
     }),
     makeFighter({
       id: 'zelenskyy', name: 'ZELENSKYY', fullName: 'VOLODYMYR ZELENSKYY', category: 'WORLD LEADERS',
-      spriteBase: 'zuck', hueShift: 95, title: 'PRESIDENT OF UKRAINE', archetype: 'RESILIENT BRAWLER', hometown: 'KYIV, UKRAINE',
+      title: 'PRESIDENT OF UKRAINE', archetype: 'RESILIENT BRAWLER', hometown: 'KYIV, UKRAINE',
       accent: '#facc15', altAccent: '#38bdf8', stats: [8, 8, 8, 10],
       memeBio: 'Olive-drab frontline stance — refuses evacuation rides, parries heavy barrages, and unleashes Iron Resolve counter-combos!',
       tauntText: 'AMMO, NOT A RIDE!', winQuote: '"Still standing in Kyiv—every single round!"',
@@ -106,7 +106,7 @@ export function buildGlobalFighters(makeFighter) {
     }),
     makeFighter({
       id: 'macron', name: 'MACRON', fullName: 'EMMANUEL MACRON', category: 'WORLD LEADERS',
-      spriteBase: 'sam', hueShift: 215, title: 'PRESIDENT OF FRANCE', archetype: 'SPEED COUNTER', hometown: 'PARIS, FRANCE',
+      title: 'PRESIDENT OF FRANCE', archetype: 'SPEED COUNTER', hometown: 'PARIS, FRANCE',
       accent: '#3b82f6', altAccent: '#ef4444', stats: [7, 9, 8, 7], walkSpeed: 3.85,
       memeBio: 'Boxes heavy bags in viral black-and-white photos, fences with crispy baguettes, and dives across the Seine!',
       tauntText: 'EN MARCHE!', winQuote: '"Paris Olympic gold—tricolore perfection!"',
@@ -117,7 +117,7 @@ export function buildGlobalFighters(makeFighter) {
     }),
     makeFighter({
       id: 'modi', name: 'MODI', fullName: 'NARENDRA MODI', category: 'WORLD LEADERS',
-      spriteBase: 'jensen', hueShift: 35, title: 'PRIME MINISTER OF INDIA', archetype: 'TECHNICAL ZONER', hometown: 'NEW DELHI, INDIA',
+      title: 'PRIME MINISTER OF INDIA', archetype: 'TECHNICAL ZONER', hometown: 'NEW DELHI, INDIA',
       accent: '#f97316', altAccent: '#22c55e', stats: [8, 7, 10, 8],
       memeBio: 'Levitates in International Yoga Day lotus stance, zaps foes with instant UPI digital bolts, and drops a Chandrayaan moon lander!',
       tauntText: 'DIGITAL INDIA!', winQuote: '"Landed on the lunar south pole—and right on top of your guard!"',
@@ -128,7 +128,7 @@ export function buildGlobalFighters(makeFighter) {
     }),
     makeFighter({
       id: 'milei', name: 'MILEI', fullName: 'JAVIER MILEI', category: 'WORLD LEADERS',
-      spriteBase: 'elon', hueShift: 45, title: 'PRESIDENT OF ARGENTINA', archetype: 'WILD RUSHDOWN', hometown: 'BUENOS AIRES, ARGENTINA',
+      title: 'PRESIDENT OF ARGENTINA', archetype: 'WILD RUSHDOWN', hometown: 'BUENOS AIRES, ARGENTINA',
       accent: '#facc15', altAccent: '#38bdf8', stats: [9, 9, 7, 6], walkSpeed: 3.95,
       memeBio: 'Revs a roaring golden chainsaw screaming "AFUERA!!", slashes through government budgets AND multi-story highway decks!',
       tauntText: 'AFUERA!!', winQuote: '"VIVA LA LIBERTAD! Your entire health bar just got cut—AFUERA!"',
@@ -139,7 +139,7 @@ export function buildGlobalFighters(makeFighter) {
     }),
     makeFighter({
       id: 'starmer', name: 'STARMER', fullName: 'KEIR STARMER', category: 'WORLD LEADERS',
-      spriteBase: 'andrew', hueShift: 325, title: 'UK PRIME MINISTER', archetype: 'COUNTER / SHOTO', hometown: 'LONDON, UK',
+      title: 'UK PRIME MINISTER', archetype: 'COUNTER / SHOTO', hometown: 'LONDON, UK',
       accent: '#dc2626', altAccent: '#38bdf8', stats: [8, 7, 8, 9],
       memeBio: 'Slams the brass-bound Westminster Dispatch Box, parries shots with Big Ben chimes, and fires rain-soaked Downing Street combos.',
       tauntText: 'ORDER! PMQs!', winQuote: '"Right Honorable K.O. from 10 Downing Street!"',
@@ -150,7 +150,7 @@ export function buildGlobalFighters(makeFighter) {
     }),
     makeFighter({
       id: 'meloni', name: 'MELONI', fullName: 'GIORGIA MELONI', category: 'WORLD LEADERS',
-      spriteBase: 'taylor', hueShift: 120, title: 'PRIME MINISTER OF ITALY', archetype: 'SPEED BRAWLER', hometown: 'ROME, ITALY',
+      title: 'PRIME MINISTER OF ITALY', archetype: 'SPEED BRAWLER', hometown: 'ROME, ITALY',
       accent: '#16a34a', altAccent: '#ef4444', stats: [8, 9, 8, 8], walkSpeed: 3.85,
       memeBio: 'Fueled by triple Roman espresso — unleashes rapid-fire viral side-eye counters and Colosseum gladiator kicks!',
       tauntText: 'ESPRESSO DOUBLE!', winQuote: '"Roman grit—gladiator victory in two straight rounds!"',
@@ -161,7 +161,7 @@ export function buildGlobalFighters(makeFighter) {
     }),
     makeFighter({
       id: 'sheinbaum', name: 'SHEINBAUM', fullName: 'CLAUDIA SHEINBAUM', category: 'WORLD LEADERS',
-      spriteBase: 'lina', hueShift: 345, title: 'PRESIDENT OF MEXICO', archetype: 'SCIENTIFIC ZONER', hometown: 'MEXICO CITY, MX',
+      title: 'PRESIDENT OF MEXICO', archetype: 'SCIENTIFIC ZONER', hometown: 'MEXICO CITY, MX',
       accent: '#22c55e', altAccent: '#ef4444', stats: [8, 8, 9, 8],
       memeBio: 'Energy physicist turned President — harnesses Zócalo solar beams, Aztec pyramid slams, and precision scientific counters.',
       tauntText: 'CIENCIA Y PODER!', winQuote: '"Pure physics—every force met an equal and opposite K.O.!"',
@@ -172,7 +172,7 @@ export function buildGlobalFighters(makeFighter) {
     }),
     makeFighter({
       id: 'bukele', name: 'BUKELE', fullName: 'NAYIB BUKELE', category: 'WORLD LEADERS',
-      spriteBase: 'vivek', hueShift: 55, title: 'PRESIDENT OF EL SALVADOR', archetype: 'SPEEDSTER / TECH', hometown: 'SAN SALVADOR, SV',
+      title: 'PRESIDENT OF EL SALVADOR', archetype: 'SPEEDSTER / TECH', hometown: 'SAN SALVADOR, SV',
       accent: '#f59e0b', altAccent: '#38bdf8', stats: [8, 9, 9, 7], walkSpeed: 3.9,
       memeBio: 'Spins his baseball cap backwards, mines volcano-powered Bitcoin lasers, and buys the dip mid-combo!',
       tauntText: 'BUY THE DIP!', winQuote: '"Volcano-mined Bitcoin energy—zero volatility, 100% K.O.!"',
@@ -183,7 +183,7 @@ export function buildGlobalFighters(makeFighter) {
     }),
     makeFighter({
       id: 'vonderleyen', name: 'URSULA', fullName: 'URSULA VON DER LEYEN', category: 'WORLD LEADERS',
-      spriteBase: 'aoc', hueShift: 215, title: 'EU COMMISSION PRESIDENT', archetype: 'TRAP / COUNTER', hometown: 'BRUSSELS, BELGIUM',
+      title: 'EU COMMISSION PRESIDENT', archetype: 'TRAP / COUNTER', hometown: 'BRUSSELS, BELGIUM',
       accent: '#2563eb', altAccent: '#facc15', stats: [7, 7, 10, 9],
       memeBio: 'Pops giant unskippable GDPR Cookie Consent popups in your face, forces USB-C cables on Apple, and fines opponents 4% of HP!',
       tauntText: 'ACCEPT ALL COOKIES!', winQuote: '"Article 13 enforced—your combo was non-compliant with USB-C!"',
@@ -194,7 +194,7 @@ export function buildGlobalFighters(makeFighter) {
     }),
     makeFighter({
       id: 'carney', name: 'CARNEY', fullName: 'MARK CARNEY', category: 'WORLD LEADERS',
-      spriteBase: 'sam', hueShift: 15, title: 'PRIME MINISTER OF CANADA', archetype: 'DEFENSIVE SHOTO', hometown: 'OTTAWA, CANADA',
+      title: 'PRIME MINISTER OF CANADA', archetype: 'DEFENSIVE SHOTO', hometown: 'OTTAWA, CANADA',
       accent: '#ef4444', altAccent: '#f8fafc', stats: [8, 7, 9, 9],
       memeBio: 'Former Harvard hockey goalie turned PM — stonewalls fireballs with butterfly saves and blasts maple-leaf slapshots!',
       tauntText: 'GOALIE SAVE!', winQuote: '"Clean shutout from Ottawa—sorry, not sorry!"',
@@ -205,7 +205,7 @@ export function buildGlobalFighters(makeFighter) {
     }),
     makeFighter({
       id: 'durov', name: 'DUROV', fullName: 'PAVEL DUROV', category: 'AI & TECH',
-      spriteBase: 'zuck', hueShift: 195, title: 'TELEGRAM FOUNDER', archetype: 'STEALTH / TELEPORT', hometown: 'DUBAI / ST. PETERSBURG',
+      title: 'TELEGRAM FOUNDER', archetype: 'STEALTH / TELEPORT', hometown: 'DUBAI / ST. PETERSBURG',
       accent: '#29b6f6', altAccent: '#ffffff', stats: [8, 9, 9, 7], walkSpeed: 3.9,
       memeBio: 'Wears all black, launches swarms of glowing blue Telegram paper airplanes, and disappears behind end-to-end encryption!',
       tauntText: 'END-TO-END ENCRYPTED!', winQuote: '"Zero backdoors, zero hits taken—message delivered!"',
@@ -216,7 +216,7 @@ export function buildGlobalFighters(makeFighter) {
     }),
     makeFighter({
       id: 'mensch', name: 'MENSCH', fullName: 'ARTHUR MENSCH', category: 'AI & TECH',
-      spriteBase: 'sam', hueShift: 35, title: 'MISTRAL AI CEO', archetype: 'SPEED ZONER', hometown: 'PARIS, FRANCE',
+      title: 'MISTRAL AI CEO', archetype: 'SPEED ZONER', hometown: 'PARIS, FRANCE',
       accent: '#ff7000', altAccent: '#facc15', stats: [7, 9, 10, 7], walkSpeed: 3.9,
       memeBio: 'Unleashes howling French Mistral open-weight windstorms and blazing Le Chat speed combos!',
       tauntText: 'OPEN WEIGHTS!', winQuote: '"Fastest inference in Europe—checkmate in 16 bits!"',
@@ -229,7 +229,7 @@ export function buildGlobalFighters(makeFighter) {
     // ==================== WORLD SPORTS MEGASTARS (10) ====================
     makeFighter({
       id: 'messi', name: 'MESSI', fullName: 'LIONEL MESSI', category: 'WORLD SPORTS',
-      spriteBase: 'andrew', hueShift: 185, title: 'THE GOAT • 8× BALLON D\'OR', archetype: 'GOD-TIER MIXUP', hometown: 'ROSARIO, ARGENTINA',
+      title: 'THE GOAT • 8× BALLON D\'OR', archetype: 'GOD-TIER MIXUP', hometown: 'ROSARIO, ARGENTINA',
       accent: '#38bdf8', altAccent: '#facc15', stats: [8, 10, 10, 7], walkSpeed: 4.1,
       memeBio: 'Untouchable footwork — teleports past ankles with La Pulga dribbles, bends impossible curling free kicks, and drops World Cup gold!',
       tauntText: 'QUE MIRAS, BOBO?!', winQuote: '"Eight Ballon d\'Ors, one World Cup, and a flawless arcade trophy!"',
@@ -240,7 +240,7 @@ export function buildGlobalFighters(makeFighter) {
     }),
     makeFighter({
       id: 'ronaldo', name: 'RONALDO', fullName: 'CRISTIANO RONALDO', category: 'WORLD SPORTS',
-      spriteBase: 'elon', hueShift: 340, title: 'CR7 • MR. CHAMPIONS LEAGUE', archetype: 'AERIAL POWERHOUSE', hometown: 'MADEIRA, PORTUGAL',
+      title: 'CR7 • MR. CHAMPIONS LEAGUE', archetype: 'AERIAL POWERHOUSE', hometown: 'MADEIRA, PORTUGAL',
       accent: '#ef4444', altAccent: '#22c55e', stats: [10, 9, 8, 8], jumpVel: -13.6,
       memeBio: 'Leaps 9 feet into the air for gravity-defying bicycle kicks and cracks concrete decks simply by landing his iconic "SIUUU!!" celebration!',
       tauntText: 'SIUUUUUUU!!', winQuote: '"900+ goals and just broke the highway with a SIUUU landing!"',
@@ -251,7 +251,7 @@ export function buildGlobalFighters(makeFighter) {
     }),
     makeFighter({
       id: 'ohtani', name: 'OHTANI', fullName: 'SHOHEI OHTANI', category: 'WORLD SPORTS',
-      spriteBase: 'vivek', hueShift: 220, title: '50/50 TWO-WAY UNICORN', archetype: 'ALL-ROUNDER GOD', hometown: 'IWATE, JAPAN / LA',
+      title: '50/50 TWO-WAY UNICORN', archetype: 'ALL-ROUNDER GOD', hometown: 'IWATE, JAPAN / LA',
       accent: '#2563eb', altAccent: '#f8fafc', stats: [10, 9, 9, 8], walkSpeed: 3.9,
       memeBio: 'Pitches 102-MPH unhittable splitters AND crushes 470-foot moonshot home runs in the same combo!',
       tauntText: '50 / 50 CLUB!', winQuote: '"102-MPH strikeout, 470-foot home run, and K.O. in the 1st inning!"',
@@ -262,7 +262,7 @@ export function buildGlobalFighters(makeFighter) {
     }),
     makeFighter({
       id: 'mbappe', name: 'MBAPPÉ', fullName: 'KYLIAN MBAPPÉ', category: 'WORLD SPORTS',
-      spriteBase: 'snoop', hueShift: 180, title: 'DONATELLO • SPEED DEMON', archetype: 'HYPER SPEEDSTER', hometown: 'BONDY, FRANCE',
+      title: 'DONATELLO • SPEED DEMON', archetype: 'HYPER SPEEDSTER', hometown: 'BONDY, FRANCE',
       accent: '#f8fafc', altAccent: '#3b82f6', stats: [8, 10, 8, 7], walkSpeed: 4.25, dashSpeed: 9.2,
       memeBio: 'Fastest sprint speed in the entire game — crosses his arms in classic Mbappé celebration after blitzing across the screen in a blur!',
       tauntText: 'TOO FAST!', winQuote: '"Hat-trick in a World Cup final, speedrun K.O. in 16 bits!"',
@@ -273,7 +273,7 @@ export function buildGlobalFighters(makeFighter) {
     }),
     makeFighter({
       id: 'djokovic', name: 'DJOKOVIC', fullName: 'NOVAK DJOKOVIC', category: 'WORLD SPORTS',
-      spriteBase: 'sam', hueShift: 260, title: '24× GRAND SLAM KING', archetype: 'ULTIMATE COUNTER', hometown: 'BELGRADE, SERBIA',
+      title: '24× GRAND SLAM KING', archetype: 'ULTIMATE COUNTER', hometown: 'BELGRADE, SERBIA',
       accent: '#eab308', altAccent: '#22c55e', stats: [8, 9, 10, 9], walkSpeed: 3.9,
       memeBio: 'Human elastic wall — stretches into impossible full-splits to return EVERY projectile back at double speed!',
       tauntText: '24 GRAND SLAMS!', winQuote: '"Game, set, match—and every single fireball returned with interest!"',
@@ -284,7 +284,7 @@ export function buildGlobalFighters(makeFighter) {
     }),
     makeFighter({
       id: 'verstappen', name: 'MAX V.', fullName: 'MAX VERSTAPPEN', category: 'WORLD SPORTS',
-      spriteBase: 'elon', hueShift: 200, title: '4× F1 WORLD CHAMPION', archetype: 'APEX RUSHDOWN', hometown: 'HASSELT / MONACO',
+      title: '4× F1 WORLD CHAMPION', archetype: 'APEX RUSHDOWN', hometown: 'HASSELT / MONACO',
       accent: '#ff5500', altAccent: '#2563eb', stats: [9, 10, 8, 7], walkSpeed: 4.1,
       memeBio: '"Simply lovely!" Opens DRS to blitz across highways at 350 km/h and divebombs the inside apex on every corner!',
       tauntText: 'SIMPLY LOVELY!', winQuote: '"P1 by 25 seconds—and fastest lap on I-635!"',
@@ -295,7 +295,7 @@ export function buildGlobalFighters(makeFighter) {
     }),
     makeFighter({
       id: 'wemby', name: 'WEMBY', fullName: 'VICTOR WEMBANYAMA', category: 'WORLD SPORTS',
-      spriteBase: 'lebron', hueShift: 195, title: 'THE 7\'4" ALIEN • SAN ANTONIO', archetype: 'LONG-REACH ZONER', hometown: 'LE CHESNAY / SAN ANTONIO',
+      title: 'THE 7\'4" ALIEN • SAN ANTONIO', archetype: 'LONG-REACH ZONER', hometown: 'LE CHESNAY / SAN ANTONIO',
       accent: '#cbd5e1', altAccent: '#22e584', stats: [9, 8, 9, 9], jumpVel: -13.5,
       memeBio: '8-foot wingspan reaches halfway across the screen — blocks shots from orbit and drains effortless one-legged logo threes!',
       tauntText: 'ALIEN WINGSPAN!', winQuote: '"8-foot reach—you never even got a shot off!"',
@@ -306,7 +306,7 @@ export function buildGlobalFighters(makeFighter) {
     }),
     makeFighter({
       id: 'mcgregor', name: 'MCGREGOR', fullName: 'CONOR MCGREGOR', category: 'WORLD SPORTS',
-      spriteBase: 'zuck', hueShift: 110, title: 'THE NOTORIOUS • DUBLIN', archetype: 'COUNTER STRIKER', hometown: 'DUBLIN, IRELAND',
+      title: 'THE NOTORIOUS • DUBLIN', archetype: 'COUNTER STRIKER', hometown: 'DUBLIN, IRELAND',
       accent: '#22c55e', altAccent: '#facc15', stats: [9, 9, 7, 7], walkSpeed: 3.9,
       memeBio: 'Billi-strut walk, precision left-hand counter cross, and screaming "WHO THE FOOK IS THAT GUY?!" on every taunt!',
       tauntText: 'PRECISION BEATS POWER!', winQuote: '"Thirteen seconds! Cleanest left hand in 16-bit history!"',
@@ -317,7 +317,7 @@ export function buildGlobalFighters(makeFighter) {
     }),
     makeFighter({
       id: 'bolt', name: 'USAIN BOLT', fullName: 'USAIN BOLT', category: 'WORLD SPORTS',
-      spriteBase: 'lebron', hueShift: 85, title: 'LIGHTNING BOLT • 9.58s', archetype: 'SONIC SPEEDSTER', hometown: 'KINGSTON, JAMAICA',
+      title: 'LIGHTNING BOLT • 9.58s', archetype: 'SONIC SPEEDSTER', hometown: 'KINGSTON, JAMAICA',
       accent: '#facc15', altAccent: '#22c55e', stats: [8, 10, 8, 7], walkSpeed: 4.3, dashSpeed: 9.5,
       memeBio: 'Fastest human in history — hits the iconic Lightning Bolt archer pose to fire golden thunderbolts and outruns projectiles!',
       tauntText: '9.58 SECONDS!', winQuote: '"Looked back and smiled at the camera before the K.O.!"',
@@ -328,7 +328,7 @@ export function buildGlobalFighters(makeFighter) {
     }),
     makeFighter({
       id: 'caitlin', name: 'CAITLIN', fullName: 'CAITLIN CLARK', category: 'WORLD SPORTS',
-      spriteBase: 'taylor', hueShift: 215, title: 'LOGO 35-FOOT RAINMAKER', archetype: 'LONG-RANGE ZONER', hometown: 'DES MOINES, IA / INDY',
+      title: 'LOGO 35-FOOT RAINMAKER', archetype: 'LONG-RANGE ZONER', hometown: 'DES MOINES, IA / INDY',
       accent: '#ef4444', altAccent: '#facc15', stats: [8, 9, 10, 6], walkSpeed: 3.9,
       memeBio: 'Pulls up from 35 feet at the logo on frame 1 — rains unstoppable deep-range splashes and sells out every arena in America!',
       tauntText: 'FROM THE LOGO!!', winQuote: '"Step-back from the state line—nothing but net and K.O.!"',
@@ -341,7 +341,7 @@ export function buildGlobalFighters(makeFighter) {
     // ==================== GLOBAL POP-CULTURE & CREATOR ICONS (6) ====================
     makeFighter({
       id: 'mrbeast', name: 'MRBEAST', fullName: 'MRBEAST (JIMMY DONALDSON)', category: 'CELEBRITY',
-      spriteBase: 'sam', hueShift: 15, title: '350M+ SUBSCRIBERS', archetype: 'TRAP / SPECTACLE', hometown: 'GREENVILLE, NC',
+      title: '350M+ SUBSCRIBERS', archetype: 'TRAP / SPECTACLE', hometown: 'GREENVILLE, NC',
       accent: '#38bdf8', altAccent: '#ec4899', stats: [8, 8, 9, 8],
       memeBio: 'Throws Feastables chocolate bars, traps opponents in a Last-to-Leave-the-Circle challenge, and drops a $1,000,000 cash vault!',
       tauntText: 'LAST TO LEAVE WINS!', winQuote: '"I just gave away $1,000,000—and one massive K.O.!"',
@@ -352,7 +352,7 @@ export function buildGlobalFighters(makeFighter) {
     }),
     makeFighter({
       id: 'ramsay', name: 'RAMSAY', fullName: 'GORDON RAMSAY', category: 'CELEBRITY',
-      spriteBase: 'elon', hueShift: 140, title: 'HELL\'S KITCHEN • 17 STARS', archetype: 'FIERY RUSHDOWN', hometown: 'LONDON, UK',
+      title: 'HELL\'S KITCHEN • 17 STARS', archetype: 'FIERY RUSHDOWN', hometown: 'LONDON, UK',
       accent: '#ff3b2f', altAccent: '#f8fafc', stats: [9, 8, 8, 8],
       memeBio: 'Claps two slices of bread onto your ears screaming "IDIOT SANDWICH!", flings flaming pans, and roasts opponents IT\'S RAW!!',
       tauntText: 'IT\'S F***ING RAW!!', winQuote: '"Finally, some good f***ing 16-bit fighting—WHERE\'S THE LAMB SAUCE?!"',
@@ -363,7 +363,7 @@ export function buildGlobalFighters(makeFighter) {
     }),
     makeFighter({
       id: 'jackie', name: 'JACKIE', fullName: 'JACKIE CHAN', category: 'CELEBRITY',
-      spriteBase: 'vivek', hueShift: 120, title: 'STUNT LEGEND • HONG KONG', archetype: 'KUNG-FU COUNTER', hometown: 'HONG KONG',
+      title: 'STUNT LEGEND • HONG KONG', archetype: 'KUNG-FU COUNTER', hometown: 'HONG KONG',
       accent: '#f59e0b', altAccent: '#ef4444', stats: [8, 10, 9, 8], walkSpeed: 4.05,
       memeBio: 'Uses ladders, chairs, and Drunken Master parries — says "I don\'t want any trouble!" right before landing a 12-hit kung-fu combo!',
       tauntText: 'NO TROUBLE PLEASE!', winQuote: '"Did all my own 16-bit stunts—watch the blooper reel!"',
@@ -374,7 +374,7 @@ export function buildGlobalFighters(makeFighter) {
     }),
     makeFighter({
       id: 'badbunny', name: 'BAD BUNNY', fullName: 'BAD BUNNY (BENITO)', category: 'CELEBRITY',
-      spriteBase: 'snoop', hueShift: 310, title: 'EL CONEJO MALO • PR', archetype: 'STYLISH MIXUP', hometown: 'VEGA BAJA, PUERTO RICO',
+      title: 'EL CONEJO MALO • PR', archetype: 'STYLISH MIXUP', hometown: 'VEGA BAJA, PUERTO RICO',
       accent: '#ff477e', altAccent: '#facc15', stats: [8, 9, 9, 7], walkSpeed: 3.9,
       memeBio: 'Actually pulled off a Canadian Destroyer in WWE! Drops reggaeton bass waves and neon San Juan sunset combos.',
       tauntText: 'EY! EY! EY!', winQuote: '"San Juan to WrestleMania—perreo K.O.!"',
@@ -385,7 +385,7 @@ export function buildGlobalFighters(makeFighter) {
     }),
     makeFighter({
       id: 'jungkook', name: 'JUNGKOOK', fullName: 'JUNGKOOK (BTS)', category: 'CELEBRITY',
-      spriteBase: 'vivek', hueShift: 260, title: 'GOLDEN MAKNAE • SEOUL', archetype: 'ACROBATIC SPEEDSTER', hometown: 'BUSAN / SEOUL, KOREA',
+      title: 'GOLDEN MAKNAE • SEOUL', archetype: 'ACROBATIC SPEEDSTER', hometown: 'BUSAN / SEOUL, KOREA',
       accent: '#a855f7', altAccent: '#facc15', stats: [8, 10, 9, 7], walkSpeed: 4.1,
       memeBio: 'Black belt in Taekwondo + global K-Pop icon — spins through fireballs with Dynamite choreography and golden stadium shockwaves!',
       tauntText: 'LIGHT IT UP!', winQuote: '"Taekwondo black belt meets 100-million-view encore!"',
@@ -396,7 +396,7 @@ export function buildGlobalFighters(makeFighter) {
     }),
     makeFighter({
       id: 'santa', name: 'SANTA CLAUS', fullName: 'SANTA CLAUS (ST. NICK)', category: 'CELEBRITY',
-      spriteBase: 'santa', hueShift: 0, homeStage: 'north_pole',
+      homeStage: 'north_pole',
       title: 'NORTH POLE BOSS • 90°N', archetype: 'HOLIDAY BOSS BRAWLER', hometown: 'NORTH POLE WORKSHOP',
       accent: '#ef4444', altAccent: '#22c55e', stats: [10, 8, 10, 10], walkSpeed: 3.65,
       memeBio: 'Undefeated defender of the North Pole! Checks the Naughty List twice, blasts blazing lumps of coal, drops down chimneys, and calls a supersonic 9-Reindeer Sleigh Blitz!',
@@ -409,7 +409,7 @@ export function buildGlobalFighters(makeFighter) {
     }),
     makeFighter({
       id: 'shakira', name: 'SHAKIRA', fullName: 'SHAKIRA', category: 'CELEBRITY',
-      spriteBase: 'aoc', hueShift: 35, title: 'BARRANQUILLA SUPERSTAR', archetype: 'CYCLONE RUSHDOWN', hometown: 'BARRANQUILLA, COLOMBIA',
+      title: 'BARRANQUILLA SUPERSTAR', archetype: 'CYCLONE RUSHDOWN', hometown: 'BARRANQUILLA, COLOMBIA',
       accent: '#facc15', altAccent: '#ff58b2', stats: [8, 10, 8, 7], walkSpeed: 4.05,
       memeBio: 'Spins into unstoppable Hips Don\'t Lie cyclones and unleashes World Cup Waka Waka golden stadium waves!',
       tauntText: 'HIPS DON\'T LIE!', winQuote: '"Waka Waka—global champion in straight rounds!"',
