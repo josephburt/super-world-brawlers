@@ -6,7 +6,7 @@ export const GLOBAL_STAGES = [
   {
     id: 'tokyo_shibuya', name: 'TOKYO SHIBUYA & SHUTO', region: 'ASIA',
     subtitle: 'SHUTO EXPRESSWAY & SCRAMBLE • TOKYO, JAPAN',
-    badge: '4 BREAKABLE LAYERS!', bgm: 'dallas635', material: 'concrete',
+    badge: '4 BREAKABLE LAYERS!', bgm: 'tokyo_shibuya', material: 'concrete',
     thumb: './assets/stages/tokyo_l3.png', thumbFilter: '',
     layers: [
       { level: 3, name: 'L3: SHUTO EXPRESSWAY SKYWAY', imgKey: 'tokyo_l3', hp: 110, filter: '' },
@@ -36,7 +36,7 @@ export const GLOBAL_STAGES = [
   {
     id: 'dubai_burj', name: 'BURJ KHALIFA SPIRE', region: 'ASIA',
     subtitle: '163RD FLOOR SKY SPIRE • DUBAI, UAE',
-    badge: '4 BREAKABLE LAYERS!', bgm: 'hoover_dam', material: 'glass',
+    badge: '4 BREAKABLE LAYERS!', bgm: 'dubai_burj', material: 'glass',
     thumb: './assets/stages/dubai_l3.png', thumbFilter: '',
     layers: [
       { level: 3, name: 'L3: 2,717-FT SKY SPIRE', imgKey: 'dubai_l3', hp: 110, filter: '' },
@@ -60,7 +60,7 @@ export const GLOBAL_STAGES = [
   {
     id: 'paris_eiffel', name: 'EIFFEL TOWER PARIS', region: 'EUROPE',
     subtitle: 'CHAMP DE MARS & SEINE • PARIS, FRANCE',
-    badge: '3 BREAKABLE LAYERS!', bgm: 'dc_lincoln', material: 'steel',
+    badge: '3 BREAKABLE LAYERS!', bgm: 'paris_eiffel', material: 'steel',
     thumb: './assets/stages/paris_l2.png', thumbFilter: '',
     layers: [
       { level: 2, name: 'L2: IRON SUMMIT DECK (906 FT)', imgKey: 'paris_l2', hp: 115, filter: '' },
@@ -71,7 +71,7 @@ export const GLOBAL_STAGES = [
   {
     id: 'rome_colosseum', name: 'ROMAN COLOSSEUM', region: 'EUROPE',
     subtitle: 'GLADIATOR ARENA & HYPOGEUM • ROME, ITALY',
-    badge: '2 BREAKABLE LAYERS!', bgm: 'dc_lincoln', material: 'concrete',
+    badge: '2 BREAKABLE LAYERS!', bgm: 'rome_colosseum', material: 'concrete',
     thumb: './assets/stages/rome_l1.png', thumbFilter: '',
     layers: [
       { level: 1, name: 'L1: IMPERIAL ARENA FLOOR', imgKey: 'rome_l1', hp: 120, filter: '' },
@@ -113,7 +113,7 @@ export const GLOBAL_STAGES = [
   {
     id: 'giza_pyramids', name: 'PYRAMIDS OF GIZA', region: 'WORLD',
     subtitle: 'GREAT SPHINX SANDSTONE • CAIRO, EGYPT',
-    badge: 'SAHARA SUNSET', bgm: 'grand_canyon', material: 'concrete',
+    badge: 'SAHARA SUNSET', bgm: 'giza_pyramids', material: 'concrete',
     thumb: './assets/stages/giza_l0.png', thumbFilter: '',
     layers: [
       { level: 0, name: 'GIZA PLATEAU ARENA', imgKey: 'giza_l0', hp: 0, filter: '' },

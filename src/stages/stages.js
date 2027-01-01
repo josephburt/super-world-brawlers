@@ -202,7 +202,7 @@ export const STAGES = [
   {
     id: 'times_square', name: 'TIMES SQUARE NYC', region: 'CITIES',
     subtitle: 'BROADWAY NEON SKYBRIDGE • NEW YORK, NY',
-    badge: '2 BREAKABLE LAYERS!', bgm: 'dallas635', material: 'glass',
+    badge: '2 BREAKABLE LAYERS!', bgm: 'times_square', material: 'glass',
     thumb: './assets/stages/times_l1.png', thumbFilter: '',
     layers: [
       { level: 1, name: 'L1: BILLBOARD SKYBRIDGE', imgKey: 'times_l1', hp: 115, filter: '' },
