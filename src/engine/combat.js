@@ -5,18 +5,106 @@ import {
   MAX_HP, MAX_SUPER, FIGHTER_STATES, ROUND_TIME,
 } from './constants.js';
 import { getNumpadDir } from './input.js';
+import { ASSETS } from './assets.js';
 
 const NORMAL_MOVES = {
-  LP: { id: 'LP', name: 'LIGHT PUNCH', anim: 'punch', startup: 4, active: 5, recovery: 8, damage: 42, chip: 0, reach: 68, yOff: -82, h: 30, pushX: 3.4, pushY: 0, hitstun: 12, blockstun: 8, meter: 6, heavy: false, low: false, deckDamage: 4 },
-  HP: { id: 'HP', name: 'HEAVY PUNCH', anim: 'heavyPunch', startup: 8, active: 7, recovery: 14, damage: 82, chip: 5, reach: 82, yOff: -82, h: 36, pushX: 6.8, pushY: -2.5, hitstun: 20, blockstun: 13, meter: 10, heavy: true, low: false, deckDamage: 16 },
-  CR_HP: { id: 'CR_HP', name: 'LAUNCHER UPPER', anim: 'heavyPunch', startup: 7, active: 7, recovery: 16, damage: 78, chip: 4, reach: 72, yOff: -102, h: 58, pushX: 3.6, pushY: -11.4, hitstun: 24, blockstun: 12, meter: 10, heavy: true, low: false, launch: true, deckDamage: 14 },
-  LK: { id: 'LK', name: 'LIGHT KICK', anim: 'kick', startup: 5, active: 6, recovery: 9, damage: 48, chip: 0, reach: 74, yOff: -56, h: 30, pushX: 4.0, pushY: 0, hitstun: 13, blockstun: 9, meter: 6, heavy: false, low: false, deckDamage: 5 },
-  CR_LK: { id: 'CR_LK', name: 'LOW KICK', anim: 'sweep', startup: 5, active: 6, recovery: 9, damage: 44, chip: 0, reach: 76, yOff: -28, h: 24, pushX: 3.4, pushY: 0, hitstun: 12, blockstun: 8, meter: 6, heavy: false, low: true, deckDamage: 5 },
-  HK: { id: 'HK', name: 'HEAVY KICK', anim: 'kick', startup: 9, active: 7, recovery: 15, damage: 88, chip: 6, reach: 90, yOff: -66, h: 34, pushX: 8.6, pushY: -4.2, hitstun: 21, blockstun: 14, meter: 11, heavy: true, low: false, deckDamage: 20 },
-  SWEEP: { id: 'SWEEP', name: 'SWEEP KNOCKDOWN', anim: 'sweep', startup: 8, active: 8, recovery: 17, damage: 76, chip: 5, reach: 92, yOff: -28, h: 24, pushX: 4.8, pushY: -5.8, hitstun: 24, blockstun: 13, meter: 10, heavy: true, low: true, knockdown: true, deckDamage: 26 },
-  AIR_K: { id: 'AIR_K', name: 'JUMPING STRIKE', anim: 'kick', startup: 5, active: 12, recovery: 8, damage: 64, chip: 4, reach: 74, yOff: -52, h: 40, pushX: 4.8, pushY: 0, hitstun: 18, blockstun: 12, meter: 8, heavy: true, overhead: true, deckDamage: 12 },
-  DECK_SLAM: { id: 'DECK_SLAM', name: 'DECK BREAKER SLAM', anim: 'heavyPunch', startup: 12, active: 8, recovery: 18, damage: 96, chip: 14, reach: 84, yOff: -72, h: 52, pushX: 6.8, pushY: -7.2, hitstun: 24, blockstun: 16, meter: 12, heavy: true, overhead: true, knockdown: true, deckDamage: 56 },
+  LP: { id: 'LP', name: 'LIGHT PUNCH', anim: 'punch', startup: 4, active: 5, recovery: 8, damage: 42, chip: 0, reach: 68, yOff: -82, h: 30, pushX: 3.4, pushY: 0, hitstun: 12, blockstun: 8, meter: 6, heavy: false, low: false, deckDamage: 4, hitStop: 6, cancel: 4, vfx: 'jab', airX: 3.4, airY: -6 },
+  HP: { id: 'HP', name: 'HEAVY PUNCH', anim: 'heavyPunch', startup: 8, active: 7, recovery: 14, damage: 82, chip: 5, reach: 82, yOff: -82, h: 36, pushX: 6.8, pushY: -2.5, hitstun: 20, blockstun: 13, meter: 10, heavy: true, low: false, deckDamage: 16, hitStop: 10, cancel: 3, vfx: 'cross', airX: 6.8, airY: -4 },
+  CR_HP: { id: 'CR_HP', name: 'LAUNCHER UPPER', anim: 'heavyPunch', startup: 7, active: 7, recovery: 16, damage: 78, chip: 4, reach: 72, yOff: -102, h: 58, pushX: 1.6, pushY: -11.4, hitstun: 24, blockstun: 12, meter: 10, heavy: true, low: false, launch: true, deckDamage: 14, hitStop: 11, cancel: 3, vfx: 'uppercut', airX: 1.6, airY: -9 },
+  LK: { id: 'LK', name: 'LIGHT KICK', anim: 'kick', startup: 5, active: 6, recovery: 9, damage: 48, chip: 0, reach: 74, yOff: -56, h: 30, pushX: 4.0, pushY: 0, hitstun: 13, blockstun: 9, meter: 6, heavy: false, low: false, deckDamage: 5, hitStop: 7, cancel: 4, vfx: 'snap_kick', airX: 4.0, airY: -6 },
+  CR_LK: { id: 'CR_LK', name: 'LOW KICK', anim: 'sweep', startup: 5, active: 6, recovery: 9, damage: 44, chip: 0, reach: 76, yOff: -28, h: 24, pushX: 3.4, pushY: 0, hitstun: 12, blockstun: 8, meter: 6, heavy: false, low: true, deckDamage: 5, hitStop: 6, cancel: 4, vfx: 'low_kick', airX: 3.0, airY: -5 },
+  HK: { id: 'HK', name: 'HEAVY KICK', anim: 'kick', startup: 9, active: 7, recovery: 15, damage: 88, chip: 6, reach: 90, yOff: -66, h: 34, pushX: 8.6, pushY: -4.2, hitstun: 21, blockstun: 14, meter: 11, heavy: true, low: false, deckDamage: 20, hitStop: 11, cancel: 3, vfx: 'roundhouse', airX: 8.6, airY: -6 },
+  SWEEP: { id: 'SWEEP', name: 'SWEEP KNOCKDOWN', anim: 'sweep', startup: 8, active: 8, recovery: 17, damage: 76, chip: 5, reach: 92, yOff: -28, h: 24, pushX: 3.2, pushY: -5.8, hitstun: 24, blockstun: 13, meter: 10, heavy: true, low: true, knockdown: true, deckDamage: 26, hitStop: 9, cancel: 3, vfx: 'sweep', airX: 3.2, airY: -5 },
+  AIR_K: { id: 'AIR_K', name: 'JUMPING STRIKE', anim: 'kick', startup: 5, active: 12, recovery: 8, damage: 64, chip: 4, reach: 74, yOff: -52, h: 40, pushX: 4.8, pushY: 0, hitstun: 18, blockstun: 12, meter: 8, heavy: true, overhead: true, deckDamage: 12, hitStop: 9, cancel: 3, vfx: 'air_spike', airX: 4.8, airY: 7 },
+  DECK_SLAM: { id: 'DECK_SLAM', name: 'DECK BREAKER SLAM', anim: 'heavyPunch', startup: 12, active: 8, recovery: 18, damage: 96, chip: 14, reach: 84, yOff: -72, h: 52, pushX: 6.8, pushY: -7.2, hitstun: 24, blockstun: 16, meter: 12, heavy: true, overhead: true, knockdown: true, deckDamage: 56, hitStop: 13, vfx: 'slam', airX: 3.0, airY: 9 },
 };
+
+// Per-archetype adjustments to the shared normals, as [light, heavy] where they differ.
+// `id` and `anim` stay untouched because the sprite renderer picks poses from them.
+const NORMAL_CLASSES = {
+  balanced: {},
+  rushdown: { startup: [-1, -1], recovery: -2, damage: [0.92, 0.92], reach: -4, push: 0.85, hitStop: -1, cancel: 1 },
+  bruiser: { startup: [1, 2], recovery: 2, damage: [1.12, 1.12], reach: 2, push: 1.18, hitstun: 2, blockstun: 1, hitStop: 1 },
+  grappler: { startup: [0, 1], damage: [0.95, 1.1], reach: -6, push: 0.72, hitstun: 1, hitStop: 1 },
+  zoner: { startup: [0, 1], recovery: 1, damage: [0.93, 0.93], reach: 10, push: 1.22 },
+  counter: { recovery: -2, damage: [0.96, 0.96], hitstun: 1, blockstun: 1 },
+};
+
+// First match wins, so "HEAVY ZONER" is a zoner and "POWER COUNTER" is a counter.
+const ARCHETYPE_RULES = [
+  ['grappler', /GRAPPL|WRESTL|JUDO/],
+  ['zoner', /ZONER|TRAP|LONG-REACH/],
+  ['rushdown', /RUSHDOWN|SPEED|MIXUP|COMBO|TELEPORT/],
+  ['counter', /COUNTER|DEFENSIVE/],
+  ['bruiser', /HEAVY|POWER|BOSS|TANK|RESILIENT|BRAWLER|GLASS CANNON/],
+];
+
+export function normalClassFor(archetype = '') {
+  const rule = ARCHETYPE_RULES.find(([, re]) => re.test(archetype));
+  return rule ? rule[0] : 'balanced';
+}
+
+function buildNormals(mods) {
+  const out = {};
+  for (const [key, base] of Object.entries(NORMAL_MOVES)) {
+    const weight = base.heavy ? 1 : 0;
+    const push = mods.push || 1;
+    out[key] = Object.freeze({
+      ...base,
+      startup: Math.max(3, base.startup + (mods.startup?.[weight] || 0)),
+      recovery: base.recovery + (mods.recovery || 0),
+      damage: Math.round(base.damage * (mods.damage?.[weight] || 1)),
+      reach: base.reach + (mods.reach || 0),
+      pushX: +(base.pushX * push).toFixed(2),
+      airX: +(base.airX * push).toFixed(2),
+      hitstun: base.hitstun + (mods.hitstun || 0),
+      blockstun: base.blockstun + (mods.blockstun || 0),
+      hitStop: base.hitStop + (mods.hitStop || 0),
+      cancel: base.cancel && base.cancel + (mods.cancel || 0),
+    });
+  }
+  return out;
+}
+
+export const NORMALS_BY_CLASS = Object.fromEntries(
+  Object.entries(NORMAL_CLASSES).map(([name, mods]) => [name, buildNormals(mods)]),
+);
+
+// Frames past the active window in which a special can still be cancelled into a super.
+const SPECIAL_CANCEL_TAIL = 6;
+
+// Where the drawn fist or foot sits on the HD-2D billboard, as [forward, up] from the fighter's feet.
+const SHEET_TIPS = { punch: [52, 83], lightKick: [53, 94], heavyKick: [53, 94], uppercut: [52, 83], rush: [52, 83], low: [56, 8] };
+const DRAWN_TIPS = { punch: [62, 78], lightKick: [59, 51], heavyKick: [62, 83], uppercut: [18, 116], rush: [58, 72], low: [59, 6] };
+
+function poseKind(m) {
+  if (m.type === 'rising' || m.id === 'CR_HP') return 'uppercut';
+  if (m.anim === 'sweep' || m.low) return 'low';
+  if (m.anim === 'kick') return m.heavy ? 'heavyKick' : 'lightKick';
+  if (m.type === 'rush' || m.type === 'superRush' || m.type === 'slam') return 'rush';
+  return 'punch';
+}
+
+function impactStyle(m, isProj) {
+  if (m.vfx) return m.vfx;
+  if (isProj || m.isSuperBeam) return m.style === 'orbitalDrop' || m.style === 'giantGavel' ? 'slam' : 'energy';
+  if (m.type === 'rising' || m.launch) return 'uppercut';
+  if (m.type === 'slam' || m.knockdown) return 'slam';
+  if (m.type === 'rush' || m.type === 'superRush') return 'rush';
+  if (m.anim === 'sweep') return 'sweep';
+  if (m.anim === 'kick') return 'roundhouse';
+  return 'cross';
+}
+
+function contactPoint(att, def, m, dir) {
+  const tips = ASSETS.fighters?.[att.def.id] ? SHEET_TIPS : DRAWN_TIPS;
+  const [tipX, tipY] = tips[poseKind(m)];
+  const gap = Math.abs(def.x - att.x);
+  return {
+    x: att.x + dir * Math.max(14, Math.min(tipX, gap - 14)),
+    y: Math.max(def.y - 118, Math.min(def.y - 6, att.y - tipY)),
+  };
+}
 
 export class Fighter {
   constructor(def, playerIdx, startX, facing, useAlt = false) {
@@ -54,6 +142,9 @@ export class Fighter {
     this.comboCount = 0;
     this.comboResetTimer = 0;
     this.lastHitFrame = -100;
+    this.lastHitDir = 0;
+    this.koLaunch = false;
+    this.normals = NORMALS_BY_CLASS[normalClassFor(def.archetype)];
 
     // AI internal timers
     this.aiTimer = 0;
@@ -86,6 +177,8 @@ export class Fighter {
     this.bufferedAction = null;
     this.comboCount = 0;
     this.comboResetTimer = 0;
+    this.lastHitDir = 0;
+    this.koLaunch = false;
   }
 
   get onGround() {
@@ -115,6 +208,10 @@ export class Fighter {
 
   get activeHitbox() {
     if (!this.currentMove || this.moveHitApplied) return null;
+    const attacking = this.state === FIGHTER_STATES.ATTACK
+      || this.state === FIGHTER_STATES.SPECIAL
+      || this.state === FIGHTER_STATES.SUPER;
+    if (!attacking) return null;
     if (this.currentMove.type === 'projectile' || this.currentMove.type === 'superBeam') return null;
     const m = this.currentMove;
     if (this.stateTime < m.startup || this.stateTime >= m.startup + m.active) return null;
@@ -215,6 +312,8 @@ export class MatchEngine {
       }
     }
 
+    const frozen = this.camera.superFreeze > 0 || this.camera.hitStop > 0;
+
     // Smooth red damage-bar drain
     for (const f of this.fighters) {
       if (f.displayHp > f.hp) {
@@ -232,7 +331,7 @@ export class MatchEngine {
       } else if (f.stun > 0 && this.frame - f.lastHitFrame > 65) {
         f.stun = Math.max(0, f.stun - 0.35);
       }
-      if (f.comboResetTimer > 0) {
+      if (f.comboResetTimer > 0 && !frozen) {
         f.comboResetTimer--;
         if (f.comboResetTimer === 0) f.comboCount = 0;
       }
@@ -244,7 +343,6 @@ export class MatchEngine {
       this.camera.slowMoTick++;
       if (this.camera.slowMoTick % 2 === 1) {
         this.camera.update(f1, f2, this.stage.transition);
-        this.particles.update();
         return;
       }
     }
@@ -252,16 +350,17 @@ export class MatchEngine {
     // Super-freeze cinematic pause!
     if (this.camera.superFreeze > 0) {
       this.camera.superFreeze--;
+      this._bufferDuringFreeze(inputManager);
       this.camera.update(f1, f2, this.stage.transition);
-      this.particles.update();
       return;
     }
 
     // Impact Hit-Stop freeze frames!
     if (this.camera.hitStop > 0) {
       this.camera.hitStop--;
+      this._bufferDuringFreeze(inputManager);
       this.camera.update(f1, f2, this.stage.transition);
-      this.particles.update();
+      this.particles.holdContact();
       return;
     }
 
@@ -406,13 +505,16 @@ export class MatchEngine {
 
     // Update projectiles & check projectile/melee collisions
     this._updateProjectiles(f1, f2);
-    this._checkMeleeHit(f1, f2);
-    this._checkMeleeHit(f2, f1);
+    // Both contacts are read before either is applied so that trades still land.
+    const hit1 = this._findMeleeHit(f1, f2);
+    const hit2 = this._findMeleeHit(f2, f1);
+    if (hit1) this._applyMeleeHit(f1, f2, hit1);
+    if (hit2) this._applyMeleeHit(f2, f1, hit2);
 
     // Check K.O.
     if (this.mode !== 'training' && (f1.hp <= 0 || f2.hp <= 0)) {
-      if (f1.hp <= 0) this.particles.spawnKoBurst?.(f1.x, f1.y - 52, f2.palette.accent);
-      if (f2.hp <= 0) this.particles.spawnKoBurst?.(f2.x, f2.y - 52, f1.palette.accent);
+      if (f1.hp <= 0) this.particles.spawnKoBurst?.(f1.x, f1.y - 62, f2.palette.accent, f1.lastHitDir, f1);
+      if (f2.hp <= 0) this.particles.spawnKoBurst?.(f2.x, f2.y - 62, f1.palette.accent, f2.lastHitDir, f2);
       this._triggerKO(f1.hp <= 0 && f2.hp <= 0 ? 'DOUBLE K.O.!' : 'K.O.!');
     }
 
@@ -451,15 +553,30 @@ export class MatchEngine {
       if ((anyKick && ch.hasMotion([2, 1, 4], this.frame)) || (jp.R && holdingDown)) {
         return { kind: 'special', move: f.def.moves.qcb, ttl: 3 };
       }
-      if (jp.L && holdingDown) return { kind: 'normal', move: NORMAL_MOVES.DECK_SLAM, air: false, ttl: 3 };
-      if (jp.Y) return { kind: 'normal', move: NORMAL_MOVES.LP, air: false, ttl: 3 };
-      if (jp.X) return { kind: 'normal', move: holdingDown ? NORMAL_MOVES.CR_HP : NORMAL_MOVES.HP, air: false, ttl: 3 };
-      if (jp.B) return { kind: 'normal', move: holdingDown ? NORMAL_MOVES.CR_LK : NORMAL_MOVES.LK, air: false, ttl: 3 };
-      if (jp.A) return { kind: 'normal', move: holdingDown ? NORMAL_MOVES.SWEEP : NORMAL_MOVES.HK, air: false, ttl: 3 };
+      if (jp.L && holdingDown) return { kind: 'normal', move: f.normals.DECK_SLAM, air: false, ttl: 3 };
+      if (jp.Y) return { kind: 'normal', move: f.normals.LP, air: false, ttl: 3 };
+      if (jp.X) return { kind: 'normal', move: holdingDown ? f.normals.CR_HP : f.normals.HP, air: false, ttl: 3 };
+      if (jp.B) return { kind: 'normal', move: holdingDown ? f.normals.CR_LK : f.normals.LK, air: false, ttl: 3 };
+      if (jp.A) return { kind: 'normal', move: holdingDown ? f.normals.SWEEP : f.normals.HK, air: false, ttl: 3 };
     } else if (anyPunch || anyKick) {
-      return { kind: 'normal', move: NORMAL_MOVES.AIR_K, air: true, ttl: 3 };
+      return { kind: 'normal', move: f.normals.AIR_K, air: true, ttl: 3 };
     }
     return null;
+  }
+
+  // Presses made during hit-stop or super freeze would otherwise be lost before a cancel window.
+  _bufferDuringFreeze(inputManager) {
+    if (this.phase !== 'fight' || this.mode === 'demo') return;
+    const [f1, f2] = this.fighters;
+    const seats = [[f1, this.mode === 'online_guest' ? 1 : 0]];
+    if (this.mode === 'versus_2p' || this.mode === 'online_host') seats.push([f2, 1]);
+    else if (this.mode === 'online_guest') seats.push([f2, 0]);
+    for (const [f, idx] of seats) {
+      const ch = inputManager.getChannel(idx);
+      const dir = getNumpadDir(ch.curr, f.facing);
+      const act = this._detectBufferableAction(f, ch, dir >= 7, dir <= 3, dir === 6 || dir === 3 || dir === 9);
+      if (act) f.bufferedAction = act;
+    }
   }
 
   _tryExecuteBufferedAction(f, opp) {
@@ -506,18 +623,20 @@ export class MatchEngine {
 
   _processPlayerInput(f, opp, ch) {
     const m = f.currentMove;
-    // Special Cancel: cancel any normal (except DECK_SLAM) during active/recovery after hit or block into qcf/dp/qcb/super
+    // Special Cancel: a normal that connected can cancel while its pose is still extended.
     const canSpecialCancel =
       f.state === FIGHTER_STATES.ATTACK &&
       m &&
-      m.id !== 'DECK_SLAM' &&
+      m.cancel > 0 &&
       f.stateTime >= m.startup &&
+      f.stateTime < m.startup + m.active + m.cancel &&
       (f.moveHitApplied || f.moveHit || f.moveBlocked);
-    // Super Cancel: cancel any Special Move on hit directly into Overclock Super Art (L + R)
+    // Super Cancel: projectiles hold their thrust pose through recovery, other specials only briefly.
     const canSuperCancel =
       f.state === FIGHTER_STATES.SPECIAL &&
       m &&
       f.stateTime >= m.startup &&
+      f.stateTime < m.startup + m.active + (m.type === 'projectile' ? m.recovery : SPECIAL_CANCEL_TAIL) &&
       f.moveHit;
 
     // Update facing when idle/walking/crouching
@@ -534,7 +653,7 @@ export class MatchEngine {
     // Guard Push (L while blocking!)
     if ((f.state === FIGHTER_STATES.BLOCK_HIGH || f.state === FIGHTER_STATES.BLOCK_LOW) && ch.justPressed.L) {
       opp.vx = f.facing * 9.5;
-      this.particles.spawnBlockSparks((f.x + opp.x) / 2, f.y - 40);
+      this.particles.spawnBlockSparks((f.x + opp.x) / 2, f.y - 40, -f.facing);
       this.particles.addCallout('GUARD PUSH!', f.x, f.y - 78, '#7ce8ff', 0.85, 34);
       this.audio.sfx('block');
       f.bufferedAction = null;
@@ -544,6 +663,16 @@ export class MatchEngine {
     // Consume 3-frame buffered input as soon as fighter exits recovery/hitstun/wakeup!
     if (!f.isBusy && f.bufferedAction) {
       if (this._tryExecuteBufferedAction(f, opp)) return;
+    }
+
+    const queued = f.bufferedAction;
+    if (queued && ((canSpecialCancel && queued.kind !== 'normal') || (canSuperCancel && queued.kind === 'super'))) {
+      const meterReady = queued.kind !== 'super' || f.superMeter >= MAX_SUPER;
+      if (meterReady && (f.onGround || queued.kind === 'super')) {
+        this.addFeed(f.playerIdx, queued.kind === 'super' && canSuperCancel ? 'SUPER CANCEL!' : 'SPECIAL CANCEL!', '#38f8ff');
+        this._tryExecuteBufferedAction(f, opp);
+        return;
+      }
     }
 
     const bufferableState = [
@@ -613,7 +742,7 @@ export class MatchEngine {
     // 3. L Shoulder Button: Throw (close) OR Down+L = STAGE BREAKER SLAM!
     if (jp.L && f.onGround) {
       if (holdingDown) {
-        this._startNormal(f, NORMAL_MOVES.DECK_SLAM);
+        this._startNormal(f, f.normals.DECK_SLAM);
         return;
       }
       const dist = Math.abs(f.x - opp.x);
@@ -621,7 +750,7 @@ export class MatchEngine {
         this._executeThrow(f, opp);
         return;
       } else {
-        this._startNormal(f, NORMAL_MOVES.DECK_SLAM);
+        this._startNormal(f, f.normals.DECK_SLAM);
         return;
       }
     }
@@ -646,16 +775,16 @@ export class MatchEngine {
     // 6. Standard SNES 4-Face-Button Attacks (Y=LP, X=HP, B=LK, A=HK)
     if (!f.onGround) {
       if (anyPunch || anyKick) {
-        this._startNormal(f, NORMAL_MOVES.AIR_K);
+        this._startNormal(f, f.normals.AIR_K);
         return;
       }
       return;
     }
 
-    if (jp.Y) { this._startNormal(f, NORMAL_MOVES.LP); return; }
-    if (jp.X) { this._startNormal(f, holdingDown ? NORMAL_MOVES.CR_HP : NORMAL_MOVES.HP); return; }
-    if (jp.B) { this._startNormal(f, holdingDown ? NORMAL_MOVES.CR_LK : NORMAL_MOVES.LK); return; }
-    if (jp.A) { this._startNormal(f, holdingDown ? NORMAL_MOVES.SWEEP : NORMAL_MOVES.HK); return; }
+    if (jp.Y) { this._startNormal(f, f.normals.LP); return; }
+    if (jp.X) { this._startNormal(f, holdingDown ? f.normals.CR_HP : f.normals.HP); return; }
+    if (jp.B) { this._startNormal(f, holdingDown ? f.normals.CR_LK : f.normals.LK); return; }
+    if (jp.A) { this._startNormal(f, holdingDown ? f.normals.SWEEP : f.normals.HK); return; }
 
     // 7. Street Fighter III PARRY (tap Forward opens 9-frame Parry window!) + Double-Tap Dash
     const tappedForward = (f.facing === 1 && jp.RIGHT) || (f.facing === -1 && jp.LEFT);
@@ -734,10 +863,10 @@ export class MatchEngine {
       f.superMeter = 0;
       f.invulnTimer = 28;
       this.camera.triggerSuperFreeze(34, f);
-      this.particles.spawnSuperAura(f.x, f.y - 36, move.fxColor || f.palette.accent);
-      this.particles.addCallout(move.name + '!', f.x, f.y - 102, '#ffffff', 1.05, 62);
+      this.particles.spawnSuperAura(f.x, f.y - 36, move.fxColor || f.palette.accent, f);
+      this.particles.addCallout(move.name + '!', f.x, f.y - 102, '#ffffff', 1.05, 62, f);
       if (sigPhrase && sigPhrase.toUpperCase() !== move.name.toUpperCase()) {
-        this.particles.addCallout(`"${sigPhrase}"`, f.x, f.y - 122, '#fde047', 0.76, 66);
+        this.particles.addCallout(`"${sigPhrase}"`, f.x, f.y - 122, '#fde047', 0.76, 66, f);
       }
       this.audio.sfx('superFlash');
       this.audio.sfx('crowdCheer');
@@ -794,11 +923,13 @@ export class MatchEngine {
     f.addMeter(14);
     opp.addMeter(8);
 
-    this.particles.spawnHitSparks(opp.x, opp.y - 36, true, '#ffdd44');
+    opp.currentMove = null;
+    opp.lastHitDir = f.facing;
+    this.particles.spawnHitSparks(opp.x, opp.y - 36, true, '#ffdd44', 'throw', f.facing);
     this.particles.addCallout('SLAM THROW!', opp.x, opp.y - 74, '#ffdd44', 0.95, 42);
     this.audio.sfx('throwGrab');
     this.camera.shake(7, 10);
-    this.camera.triggerHitStop(7);
+    this.camera.triggerHitStop(9);
 
     // Throws slam the deck hard!
     this.stage.damageDeck(38, opp.x, this.particles, this.audio, this.camera);
@@ -927,7 +1058,7 @@ export class MatchEngine {
         this.particles.spawnDust(f.x, GROUND_Y, 0, 10);
         this.camera.shake(5, 7);
         // Hard knockdown landing damages breakable highway/dam decks!
-        this.stage.damageDeck(22, f.x, this.particles, this.audio, this.camera);
+        if (!f.koLaunch) this.stage.damageDeck(22, f.x, this.particles, this.audio, this.camera);
       } else if (f.state === FIGHTER_STATES.JUMP || (f.state === FIGHTER_STATES.ATTACK && f.currentMove?.id === 'AIR_K')) {
         f.state = FIGHTER_STATES.IDLE;
         f.currentMove = null;
@@ -961,14 +1092,17 @@ export class MatchEngine {
     }
   }
 
-  _checkMeleeHit(att, def) {
+  _findMeleeHit(att, def) {
     const hb = att.activeHitbox;
-    if (!hb || def.invulnTimer > 0 || def.state === FIGHTER_STATES.KNOCKDOWN) return;
-    if (!rectsOverlap(hb, def.hurtbox)) return;
+    if (!hb || def.invulnTimer > 0 || def.state === FIGHTER_STATES.KNOCKDOWN) return null;
+    return rectsOverlap(hb, def.hurtbox) ? att.currentMove : null;
+  }
 
+  _applyMeleeHit(att, def, move) {
     att.moveHitApplied = true;
-    const m = att.currentMove;
-    this._applyImpact(att, def, m, (hb.x + hb.w / 2 + def.x) * 0.5, hb.y + hb.h / 2, false);
+    const dir = Math.sign(def.x - att.x) || att.facing;
+    const at = contactPoint(att, def, move, dir);
+    this._applyImpact(att, def, move, at.x, at.y, false);
   }
 
   _updateProjectiles(f1, f2) {
@@ -997,7 +1131,7 @@ export class MatchEngine {
         p.vx = -p.vx * 1.25;
         p.dir = -p.dir;
         p.color = def.palette.accent;
-        this.particles.spawnBlockSparks(p.x, p.y);
+        this.particles.spawnBlockSparks(p.x, p.y, -p.dir);
         this.particles.addCallout('REFLECT!', def.x, def.y - 78, '#10e8b8', 0.9, 36);
         this.audio.sfx('block');
         continue;
@@ -1007,7 +1141,8 @@ export class MatchEngine {
       if (def.invulnTimer === 0 && def.state !== FIGHTER_STATES.KNOCKDOWN && rectsOverlap(pBox, def.hurtbox)) {
         if (!p.isSuperBeam || !p.hitApplied) {
           p.hitApplied = true;
-          this._applyImpact(att, def, p, def.x, def.y - 38, true);
+          const hitY = Math.max(def.y - 100, Math.min(def.y - 20, p.y));
+          this._applyImpact(att, def, p, def.x - p.dir * 16, hitY, true);
           if (!p.isSuperBeam) {
             this.projectiles.splice(i, 1);
             continue;
@@ -1023,6 +1158,7 @@ export class MatchEngine {
 
   _applyImpact(att, def, move, hitX, hitY, isProj) {
     const pan = Math.max(-0.7, Math.min(0.7, (hitX - STAGE_W * 0.5) / (STAGE_W * 0.45)));
+    const dir = (isProj ? move.dir : Math.sign(def.x - att.x)) || att.facing;
     // 0. ICONIC STREET FIGHTER III: 3RD STRIKE PARRY!! (Tap Forward right on impact, or rare high-level AI hype Parry!)
     const aiHypeParry = def.playerIdx === 1 && this.mode !== 'versus_2p' && !def.isBusy && def.dizzyTimer <= 0 && Math.random() < (this.aiLevel >= 3 ? 0.08 : 0.03);
     if ((def.parryWindow > 0 || aiHypeParry) && !def.isBusy && def.dizzyTimer <= 0) {
@@ -1032,7 +1168,7 @@ export class MatchEngine {
       def.state = FIGHTER_STATES.IDLE;
       def.vx = 0;
       def.addMeter(18);
-      this.particles.spawnHitSparks(hitX, hitY, true, '#38bdf8', 'energy_burst', def.facing);
+      this.particles.spawnHitSparks(hitX, hitY, true, '#38bdf8', 'parry', def.facing);
       this.particles.addCallout('PARRY!', def.x, def.y - 102, '#38bdf8', 1.12, 44);
       this.addFeed(def.playerIdx, 'PARRY!', '#38bdf8');
       this.audio.sfx('parry', pan);
@@ -1070,12 +1206,13 @@ export class MatchEngine {
       def.state = def.state === FIGHTER_STATES.CROUCH ? FIGHTER_STATES.BLOCK_LOW : FIGHTER_STATES.BLOCK_HIGH;
       def.stateTime = 0;
       def.stunTimer = move.blockstun || 11;
-      def.vx = att.facing * (move.pushX || 4) * 0.65;
+      def.vx = dir * (move.pushX || 4) * 0.65;
+      def.currentMove = null;
       att.addMeter(4);
       def.addMeter(6);
-      this.particles.spawnBlockSparks(hitX, hitY);
+      this.particles.spawnBlockSparks(hitX, hitY, dir);
       this.audio.sfx('block', pan);
-      this.camera.triggerHitStop(4);
+      this.camera.triggerHitStop(move.heavy ? 8 : 5);
       // Heavy deck-breaker slams still crack the highway even on block!
       if ((move.deckDamage || 0) >= 40) {
         this.stage.damageDeck(Math.round(move.deckDamage * 0.45), def.x, this.particles, this.audio, this.camera);
@@ -1119,38 +1256,51 @@ export class MatchEngine {
       }
     }
 
-    if (!isArmored) {
+    const ko = def.hp <= 0 && this.mode !== 'training';
+    def.lastHitDir = dir;
+    if (!isArmored || ko) {
       att.comboCount++;
       att.comboResetTimer = 54;
 
-      const launches = move.launch || move.knockdown || (move.pushY && move.pushY <= -5.2) || !def.onGround || move.isSuperBeam;
-      if (launches) {
+      const airborne = !def.onGround;
+      const vx = (airborne && move.airX) || move.pushX;
+      const vy = (airborne && move.airY) || move.pushY;
+      const launches = ko || airborne || move.launch || move.knockdown || (move.pushY && move.pushY <= -5.2) || move.isSuperBeam;
+      def.currentMove = null;
+      def.stateTime = 0;
+      if (ko) {
+        // A killing blow always carries the body off in the direction it was struck.
         def.state = FIGHTER_STATES.LAUNCHED;
-        def.stateTime = 0;
-        def.vx = att.facing * (move.pushX || 6.0);
-        def.vy = move.pushY || -7.5;
+        def.koLaunch = true;
+        def.vx = dir * Math.max(vx || 0, 6);
+        def.vy = Math.min(vy || 0, -7);
+      } else if (launches) {
+        def.state = FIGHTER_STATES.LAUNCHED;
+        def.vx = dir * (vx || 6.0);
+        def.vy = vy || -7.5;
       } else {
         def.state = FIGHTER_STATES.HITSTUN;
-        def.stateTime = 0;
         def.stunTimer = move.hitstun || 16;
-        def.vx = att.facing * (move.pushX || 4.5);
+        def.vx = dir * (vx || 4.5);
       }
     } else {
       this.particles.addCallout('ARMOR!', def.x, def.y - 76, '#c7d3e0', 0.82, 30);
     }
 
     const heavy = !!(move.heavy || move.isSuperBeam || (move.damage || 0) >= 72);
-    // Pick distinct attack-specific impact VFX style (NEVER the same recycled starburst!)
-    let hitFx = 'jab_cross';
-    if (isProj || move.isSuperBeam) hitFx = 'energy_burst';
-    else if (move.type === 'rising' || move.launch) hitFx = 'uppercut_flare';
-    else if (move.type === 'slam' || move.knockdown || move.id === 'DECK_SLAM') hitFx = 'slam_crater';
-    else if (move.anim === 'kick' || move.anim === 'sweep') hitFx = 'kick_crescent';
-    else if (heavy) hitFx = 'heavy_shatter';
-
-    this.particles.spawnHitSparks(hitX, hitY, heavy, move.fxColor || move.color || att.palette.accent, hitFx, att.facing);
+    const style = impactStyle(move, isProj);
+    const onGround = style === 'slam';
+    this.particles.spawnHitSparks(
+      onGround ? def.x : hitX,
+      onGround ? Math.min(GROUND_Y, def.y) : hitY,
+      heavy,
+      move.fxColor || move.color || att.palette.accent,
+      style,
+      dir,
+    );
     this.audio.sfx(heavy ? 'heavyHit' : 'lightHit', pan);
-    this.camera.triggerHitStop(move.isSuperBeam ? 12 : heavy ? 7 : 3);
+    const hitStop = move.hitStop || (move.isSuperBeam ? 14 : isProj ? 8 : heavy ? 11 : 7);
+    this.camera.triggerHitStop(hitStop);
     this.camera.shake(move.isSuperBeam ? 10 : heavy ? 6 : 2, heavy ? 9 : 4);
 
     if (!this.firstAttackDone) {
@@ -1163,7 +1313,7 @@ export class MatchEngine {
       this.particles.addCallout('COUNTER!', hitX, hitY - 34, '#ff5555', 0.9, 36);
       this.addFeed(att.playerIdx, 'COUNTER!', '#ff5555');
       this.audio.sfx('counterHit', pan);
-      this.camera.triggerHitStop(11);
+      this.camera.triggerHitStop(Math.max(11, hitStop + 3));
     }
     if (att.comboCount >= 3) {
       if (!isCounter) {
@@ -1234,10 +1384,10 @@ export class MatchEngine {
     if (dist < 82 && ai.onGround && Math.random() < aggro * 1.65) {
       const r = Math.random();
       if (r < 0.16 && dist < 60 && lvl >= 2) { this._executeThrow(ai, player); return; }
-      if (r < 0.34) { this._startNormal(ai, NORMAL_MOVES.LP); return; }
-      if (r < 0.52) { this._startNormal(ai, NORMAL_MOVES.HP); return; }
-      if (r < 0.68) { this._startNormal(ai, NORMAL_MOVES.SWEEP); return; }
-      if (r < 0.84 && lvl >= 3) { this._startNormal(ai, NORMAL_MOVES.DECK_SLAM); return; }
+      if (r < 0.34) { this._startNormal(ai, ai.normals.LP); return; }
+      if (r < 0.52) { this._startNormal(ai, ai.normals.HP); return; }
+      if (r < 0.68) { this._startNormal(ai, ai.normals.SWEEP); return; }
+      if (r < 0.84 && lvl >= 3) { this._startNormal(ai, ai.normals.DECK_SLAM); return; }
       this._startSpecial(ai, player, ai.def.moves.qcb, false);
       return;
     }

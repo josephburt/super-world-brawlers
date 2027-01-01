@@ -119,6 +119,160 @@ function getHueShiftedRim(hex) {
   return res;
 }
 
+// How many hit-stop frames a fresh impact keeps animating before it holds with the pose.
+const BLOOM_FRAMES = 3;
+
+// Each spark is [angle, speed, size, life]. Angles are degrees from the attack's forward
+// direction (positive is up), so every move throws debris the way it was swung.
+const IMPACT_STYLES = {
+  jab: { radius: 22, life: 9, sparks: [[0, 7.5, 2.6, 9], [12, 5.5, 2.2, 8], [-12, 5.5, 2.2, 8]] },
+  cross: { radius: 44, life: 13, sparks: [[0, 9, 3.6, 14], [18, 7, 3, 12], [-18, 7, 3, 12], [34, 5, 2.4, 10], [-34, 5, 2.4, 10]] },
+  uppercut: { radius: 40, life: 14, gravity: -0.06, sparks: [[90, 9, 3.8, 18], [76, 7, 3, 16], [104, 7, 3, 16], [64, 5.5, 2.6, 13], [84, 11, 2.4, 14]] },
+  snap_kick: { radius: 24, life: 9, sparks: [[32, 6.5, 2.4, 9], [14, 7, 2.4, 9], [-4, 5, 2.2, 8]] },
+  roundhouse: { radius: 48, life: 14, sparks: [[58, 8, 3.4, 13], [40, 9, 3.6, 14], [22, 8.5, 3.2, 13], [6, 7, 2.8, 11], [72, 6, 2.4, 10]] },
+  low_kick: { radius: 24, life: 9, dust: 3, sparks: [[6, 6.5, 2.4, 9], [20, 4.5, 2.2, 8]] },
+  sweep: { radius: 46, life: 14, dust: 8, sparks: [[4, 8.5, 3.2, 12], [16, 7, 2.8, 11], [30, 5.5, 2.4, 10]] },
+  air_spike: { radius: 36, life: 12, sparks: [[-34, 8, 3, 12], [-50, 10, 3.4, 13], [-66, 7.5, 2.8, 11]] },
+  slam: { radius: 58, life: 16, dust: 10, gravity: 0.22, sparks: [[14, 6.5, 4, 16], [166, 6.5, 4, 16], [46, 7.5, 3.6, 18], [134, 7.5, 3.6, 18], [78, 8.5, 3.2, 17], [102, 8.5, 3.2, 17]] },
+  rush: { radius: 46, life: 12, sparks: [[0, 11, 3.2, 12], [6, 8.5, 2.6, 11], [-6, 8.5, 2.6, 11], [22, 5, 2.2, 9], [-22, 5, 2.2, 9]] },
+  energy: { radius: 46, life: 14, sparks: [[0, 8.5, 3.2, 14], [24, 7, 2.8, 13], [-24, 7, 2.8, 13], [52, 5, 2.4, 11], [-52, 5, 2.4, 11]] },
+  parry: { radius: 40, life: 13, gravity: 0, sparks: [[62, 6, 2.6, 12], [-62, 6, 2.6, 12], [90, 4.5, 2.2, 10], [-90, 4.5, 2.2, 10]] },
+  throw: { radius: 48, life: 15, dust: 8, gravity: 0.2, sparks: [[30, 7, 3.4, 15], [150, 7, 3.4, 15], [70, 8, 3, 16], [110, 8, 3, 16]] },
+};
+
+const GROUND_STYLES = new Set(['slam', 'sweep', 'low_kick']);
+
+// Keeps an effect attached to a fighter's billboard instead of the spot where it spawned.
+function anchorTo(effect, anchor) {
+  if (anchor) Object.assign(effect, { anchor, ax: anchor.x, ay: anchor.y });
+  return effect;
+}
+
+function followAnchor(e) {
+  if (!e.anchor) return;
+  e.x += e.anchor.x - e.ax;
+  e.y += e.anchor.y - e.ay;
+  e.ax = e.anchor.x;
+  e.ay = e.anchor.y;
+}
+
+function polygon(ctx, fill, points) {
+  ctx.fillStyle = fill;
+  ctx.beginPath();
+  points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+  ctx.closePath();
+  ctx.fill();
+}
+
+function crescent(ctx, fill, r, thickness, from, to) {
+  ctx.fillStyle = fill;
+  ctx.beginPath();
+  ctx.arc(0, 0, r, from, to);
+  ctx.arc(-r * thickness, 0, r * (1 - thickness * 0.5), to, from, true);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function oval(ctx, stroke, width, x, y, rx, ry, from = 0, to = Math.PI * 2) {
+  ctx.strokeStyle = stroke;
+  ctx.lineWidth = width;
+  ctx.beginPath();
+  ctx.ellipse(x, y, rx, ry, 0, from, to);
+  ctx.stroke();
+}
+
+// One silhouette per attack. Origin is the contact point and +x is the attack direction.
+function drawImpact(ctx, style, r, t, color, mid, rim) {
+  const fade = 1 - t;
+  switch (style) {
+    case 'jab':
+      polygon(ctx, color, [[-r * 1.1, 0], [r * 0.2, -r * 0.28], [r * 1.5, 0], [r * 0.2, r * 0.28]]);
+      polygon(ctx, '#ffffff', [[-r * 0.16, -r * 0.8], [r * 0.16, 0], [-r * 0.16, r * 0.8], [-r * 0.34, 0]]);
+      break;
+    case 'cross':
+      oval(ctx, rim, 2 + fade * 4, r * 0.16, 0, r * 0.3, r * 0.95);
+      oval(ctx, '#ffffff', 1 + fade * 2, 0, 0, r * 0.18, r * 0.62);
+      for (const [y, len] of [[-0.46, 1.05], [0, 1.5], [0.46, 1.05]]) {
+        polygon(ctx, y ? mid : '#ffffff', [[r * 0.1, r * y - 3.4], [r * len, r * y * 1.5], [r * 0.1, r * y + 3.4]]);
+      }
+      polygon(ctx, color, [[-r * 0.5, 0], [0, -r * 0.3], [r * 0.6, 0], [0, r * 0.3]]);
+      break;
+    case 'uppercut':
+      for (const [w, h, fill] of [[0.52, 1.7, rim], [0.36, 1.45, color], [0.17, 1.1, '#ffffff']]) {
+        ctx.fillStyle = fill;
+        ctx.beginPath();
+        ctx.moveTo(-r * w, r * 0.35);
+        ctx.quadraticCurveTo(-r * w * 0.9, -r * h * 0.45, r * 0.18, -r * h);
+        ctx.quadraticCurveTo(r * w * 0.8, -r * h * 0.4, r * w, r * 0.35);
+        ctx.quadraticCurveTo(0, r * 0.1, -r * w, r * 0.35);
+        ctx.fill();
+      }
+      break;
+    case 'snap_kick':
+    case 'roundhouse': {
+      const heavy = style === 'roundhouse';
+      ctx.rotate(heavy ? -0.55 : -0.2);
+      crescent(ctx, rim, r * 1.14, 0.34, -Math.PI * 0.58, Math.PI * 0.48);
+      crescent(ctx, mid, r, 0.3, -Math.PI * 0.54, Math.PI * 0.44);
+      crescent(ctx, '#ffffff', r * 0.72, 0.22, -Math.PI * 0.42, Math.PI * 0.34);
+      if (heavy) polygon(ctx, '#ffffff', [[r * 0.5, -3], [r * 1.7, 0], [r * 0.5, 3]]);
+      break;
+    }
+    case 'low_kick':
+      polygon(ctx, mid, [[-r * 1.2, 2], [r * 0.2, -r * 0.34], [r * 1.5, -r * 0.08], [r * 0.2, r * 0.12]]);
+      polygon(ctx, '#ffffff', [[-r * 0.7, 1], [r * 0.3, -r * 0.16], [r * 1.2, -r * 0.06], [r * 0.2, 2]]);
+      break;
+    case 'sweep':
+      oval(ctx, rim, 2 + fade * 6, -r * 0.2, 2, r * 1.35, r * 0.34, -Math.PI * 0.45, Math.PI * 0.8);
+      oval(ctx, mid, 1.5 + fade * 4, -r * 0.2, 2, r * 1.05, r * 0.26, -Math.PI * 0.4, Math.PI * 0.75);
+      oval(ctx, '#ffffff', 1 + fade * 2, -r * 0.2, 2, r * 0.76, r * 0.18, -Math.PI * 0.3, Math.PI * 0.6);
+      break;
+    case 'air_spike':
+      ctx.rotate(0.72);
+      polygon(ctx, rim, [[-r * 1.3, 0], [0, -r * 0.46], [r * 1.5, 0], [0, r * 0.46]]);
+      polygon(ctx, color, [[-r * 0.9, 0], [0, -r * 0.28], [r * 1.25, 0], [0, r * 0.28]]);
+      polygon(ctx, '#ffffff', [[-r * 0.4, 0], [0, -r * 0.13], [r, 0], [0, r * 0.13]]);
+      break;
+    case 'slam':
+    case 'throw':
+      oval(ctx, rim, Math.max(1.5, fade * 5.5), 0, 0, r * 1.38, r * 0.37);
+      oval(ctx, mid, Math.max(1.2, fade * 3.2), 0, 0, r * 1.12, r * 0.29);
+      oval(ctx, '#ffffff', 2, 0, 0, r * 0.82, r * 0.21);
+      for (const [x, h] of [[-0.9, 0.5], [-0.45, 0.85], [0, style === 'slam' ? 1.15 : 0.7], [0.45, 0.85], [0.9, 0.5]]) {
+        polygon(ctx, x ? mid : '#ffffff', [[r * x - 5, 0], [r * x * 1.15, -r * h * (0.4 + t * 0.6)], [r * x + 5, 0]]);
+      }
+      break;
+    case 'rush':
+      for (const [y, from, to] of [[-0.5, -1.4, 0.5], [-0.24, -1.9, 0.9], [0, -1.6, 1.4], [0.24, -1.9, 0.9], [0.5, -1.4, 0.5]]) {
+        polygon(ctx, y ? mid : '#ffffff', [[r * from, r * y], [r * to * 0.4, r * y - 2.6], [r * to, r * y], [r * to * 0.4, r * y + 2.6]]);
+      }
+      oval(ctx, rim, 2 + fade * 4, r * 0.5, 0, r * 0.24, r * 0.75, -Math.PI * 0.5, Math.PI * 0.5);
+      break;
+    case 'energy':
+      polygon(ctx, rim, [[-r * 0.5, 0], [-r * 0.05, -r * 0.7], [r * 1.35, 0], [-r * 0.05, r * 0.7]]);
+      polygon(ctx, color, [[-r * 0.35, 0], [0, -r * 0.46], [r, 0], [0, r * 0.46]]);
+      polygon(ctx, '#ffffff', [[-r * 0.2, 0], [0, -r * 0.24], [r * 0.62, 0], [0, r * 0.24]]);
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.8;
+      for (const side of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(0, side * r * 0.2);
+        ctx.lineTo(r * 0.5, side * r * 0.75);
+        ctx.lineTo(r * 0.45, side * r * 0.55);
+        ctx.lineTo(r * 1.1, side * r);
+        ctx.stroke();
+      }
+      break;
+    case 'parry':
+      oval(ctx, '#ffffff', 1 + fade * 3, 0, 0, r * 0.4, r * 1.05);
+      oval(ctx, color, 1 + fade * 3, 0, 0, r * 0.62, r * 1.3);
+      polygon(ctx, '#ffffff', [[-r, 0], [0, -3], [r, 0], [0, 3]]);
+      break;
+    default:
+      break;
+  }
+}
+
 export class ParticleSystem {
   constructor() {
     this.particles = [];
@@ -132,94 +286,94 @@ export class ParticleSystem {
     this.shockwaves.length = 0;
   }
 
-  // 6 DISTINCT ATTACK-SPECIFIC HIT VFX ARCHETYPES (Zero repetitive identical starbursts!)
-  // style: 'jab_cross' | 'kick_crescent' | 'heavy_shatter' | 'uppercut_flare' | 'slam_crater' | 'energy_burst'
-  spawnHitSparks(x, y, heavy = false, color = '#ffdd55', style = null, dir = 1) {
-    const fxType = style || (heavy ? ['heavy_shatter', 'kick_crescent', 'uppercut_flare'][Math.floor(Math.random() * 3)] : 'jab_cross');
-    const isSpecialImpact = heavy || (style !== null && style !== 'jab_cross');
+  spawnHitSparks(x, y, heavy = false, color = '#ffdd55', style = 'cross', dir = 1) {
+    const fxType = IMPACT_STYLES[style] ? style : 'cross';
+    const spec = IMPACT_STYLES[fxType];
+    const power = heavy ? 1.15 : 1;
     const rim = getHueShiftedRim(color);
-    const count = heavy ? 20 : 9;
+    const sparkColors = [color, '#ffffff', rim.mid, rim.outer];
 
-    for (let i = 0; i < count; i++) {
-      let ang, spd;
-      if (fxType === 'uppercut_flare') {
-        ang = -Math.PI * 0.5 + (Math.random() - 0.5) * 1.1; // flames shooting skyward!
-        spd = 3.5 + Math.random() * 6.0;
-      } else if (fxType === 'slam_crater') {
-        ang = -Math.PI + Math.random() * Math.PI; // ground-eruption outward!
-        spd = 2.8 + Math.random() * 5.8;
-      } else if (fxType === 'jab_cross') {
-        ang = (dir === 1 ? 0 : Math.PI) + (Math.random() - 0.5) * 1.3; // directional forward spray!
-        spd = 2.5 + Math.random() * 4.2;
-      } else {
-        ang = Math.random() * Math.PI * 2;
-        spd = (heavy ? 3.2 : 2.0) + Math.random() * (heavy ? 5.6 : 3.0);
-      }
-
-      const sparkCol = isSpecialImpact
-        ? (i % 4 === 0 ? '#ffffff' : i % 4 === 1 ? color : i % 4 === 2 ? rim.mid : rim.outer)
-        : (i % 3 === 0 ? '#ffffff' : color);
-
+    spec.sparks.forEach(([deg, spd, size, life], i) => {
+      const ang = (deg * Math.PI) / 180;
       this.particles.push({
-        x: x + (Math.random() - 0.5) * 10,
-        y: y + (Math.random() - 0.5) * 10,
-        vx: Math.cos(ang) * spd,
-        vy: Math.sin(ang) * spd - (fxType === 'uppercut_flare' ? 1.5 : 0.4),
-        size: fxType === 'slam_crater' ? 4 + Math.random() * 3.5 : heavy ? (Math.random() < 0.4 ? 4 : 3) : 2.2,
-        color: sparkCol,
-        glow: fxType !== 'slam_crater' || i % 2 === 0,
-        life: 10 + Math.floor(Math.random() * (heavy ? 15 : 8)),
-        maxLife: 25,
-        gravity: fxType === 'uppercut_flare' ? -0.08 : fxType === 'slam_crater' ? 0.22 : 0.12,
-        shape: fxType === 'slam_crater' && i % 2 === 1 ? 'puff' : 'spark',
-        rot: Math.random() * 6.28,
-        vrot: (Math.random() - 0.5) * 0.3,
+        x,
+        y,
+        vx: Math.cos(ang) * spd * power * dir,
+        vy: -Math.sin(ang) * spd * power,
+        size: size * power,
+        color: sparkColors[i % sparkColors.length],
+        glow: true,
+        life,
+        maxLife: life + 6,
+        gravity: spec.gravity ?? 0.12,
+        shape: 'spark',
+        bloom: BLOOM_FRAMES,
+      });
+    });
+
+    for (let i = 0; i < (spec.dust || 0); i++) {
+      const side = fxType === 'slam' || fxType === 'throw' ? (i % 2 === 0 ? 1 : -1) : dir;
+      this.particles.push({
+        x: x + side * (6 + i * 3),
+        y: y - 2,
+        vx: side * (1 + (i % 4) * 0.7),
+        vy: -0.5 - (i % 3) * 0.5,
+        size: 3.4 + (i % 3) * 1.4,
+        color: '#d9ccb4',
+        glow: false,
+        life: 16 + (i % 4) * 2,
+        maxLife: 24,
+        gravity: -0.02,
+        shape: 'puff',
+        bloom: BLOOM_FRAMES,
       });
     }
 
+    const life = spec.life + (heavy ? 2 : 0);
     this.shockwaves.push({
       x, y, dir,
-      radius: 5,
-      maxRadius: heavy ? 52 : 30,
-      color: heavy ? '#ffffff' : color,
+      radius: spec.radius * power * 0.35,
+      maxRadius: spec.radius * power,
+      color: '#ffffff',
       glowColor: color,
       midColor: rim.mid,
       rimColor: rim.outer,
-      isSpecialImpact,
-      life: heavy ? 13 : 9,
-      maxLife: heavy ? 13 : 9,
+      life,
+      maxLife: life,
       fxType,
-      angle: Math.random() * Math.PI,
+      bloom: BLOOM_FRAMES,
     });
   }
 
-  spawnBlockSparks(x, y) {
-    for (let i = 0; i < 14; i++) {
-      const ang = (Math.PI * 2 * i) / 14 + (Math.random() - 0.5) * 0.35;
-      const spd = 2.4 + Math.random() * 4.2;
+  // `dir` is the direction the blocked attack was travelling.
+  spawnBlockSparks(x, y, dir = 1) {
+    [-70, -48, -28, -10, 10, 28, 48, 70].forEach((deg, i) => {
+      const ang = (deg * Math.PI) / 180;
+      const spd = i % 2 === 0 ? 5.4 : 3.8;
       this.particles.push({
         x, y,
-        vx: Math.cos(ang) * spd,
+        vx: -Math.cos(ang) * spd * dir,
         vy: Math.sin(ang) * spd,
-        size: 2.2 + Math.random() * 1.4,
+        size: i % 2 === 0 ? 3 : 2.2,
         color: i % 2 === 0 ? '#7ce8ff' : '#ffffff',
         glow: true,
-        life: 10 + Math.floor(Math.random() * 8),
+        life: 11 + (i % 3) * 2,
         maxLife: 18,
         gravity: 0.03,
         shape: 'spark',
+        bloom: BLOOM_FRAMES,
       });
-    }
+    });
     this.shockwaves.push({
-      x, y,
-      radius: 6,
+      x, y, dir,
+      radius: 14,
       maxRadius: 34,
       color: '#e0f7ff',
       glowColor: '#00ccff',
       life: 11,
       maxLife: 11,
       fxType: 'block_shield',
-      angle: Math.random() * Math.PI,
+      bloom: BLOOM_FRAMES,
     });
   }
 
@@ -342,24 +496,24 @@ export class ParticleSystem {
     }
   }
 
-  spawnSuperAura(x, y, color = '#00f0ff') {
+  spawnSuperAura(x, y, color = '#00f0ff', anchor = null) {
     for (let i = 0; i < 28; i++) {
-      const ang = (Math.PI * 2 * i) / 28;
-      const spd = 3 + Math.random() * 5.5;
-      this.particles.push({
-        x, y,
-        vx: Math.cos(ang) * spd,
-        vy: Math.sin(ang) * spd,
-        size: 3 + Math.floor(Math.random() * 3),
+      const column = (i % 7) - 3;
+      this.particles.push(anchorTo({
+        x: x + column * 9,
+        y: y + 34 - Math.floor(i / 7) * 14 + Math.abs(column) * 3,
+        vx: column * 0.18,
+        vy: -(3.2 + (i % 4) * 1.3),
+        size: 3 + (i % 3),
         color: i % 2 === 0 ? color : '#ffffff',
         glow: true,
-        life: 20 + Math.floor(Math.random() * 12),
+        life: 20 + (i % 5) * 3,
         maxLife: 32,
-        gravity: 0,
+        gravity: -0.04,
         shape: 'spark',
-      });
+      }, anchor));
     }
-    this.shockwaves.push({
+    this.shockwaves.push(anchorTo({
       x, y,
       radius: 8,
       maxRadius: 120,
@@ -367,61 +521,75 @@ export class ParticleSystem {
       glowColor: color,
       life: 18,
       maxLife: 18,
-    });
+    }, anchor));
   }
 
-  spawnKoBurst(x, y, color = '#ffdd33') {
+  // The blast cone points the way the killing blow travelled.
+  spawnKoBurst(x, y, color = '#ffdd33', dir = 1, anchor = null) {
     const accent = color || '#ffdd33';
-    for (let i = 0; i < 36; i++) {
-      const ang = (Math.PI * 2 * i) / 36 + (Math.random() - 0.5) * 0.08;
-      const spd = 5.5 + Math.random() * 10.5;
-      this.particles.push({
+    const forward = dir || 1;
+    for (let i = 0; i < 30; i++) {
+      const ang = ((-40 + (i % 15) * 6.4 + (i < 15 ? 0 : 3.2)) * Math.PI) / 180;
+      const spd = 6 + (i % 5) * 2.4;
+      this.particles.push(anchorTo({
         x, y,
-        vx: Math.cos(ang) * spd,
-        vy: Math.sin(ang) * spd,
-        size: 3 + Math.floor(Math.random() * 3),
+        vx: Math.cos(ang) * spd * forward,
+        vy: -Math.sin(ang) * spd,
+        size: 3 + (i % 3),
         color: i % 3 === 0 ? '#ffffff' : i % 3 === 1 ? accent : '#ffdd33',
         glow: true,
-        life: 24 + Math.floor(Math.random() * 18),
+        life: 24 + (i % 6) * 3,
         maxLife: 42,
         gravity: 0.02,
         shape: 'spark',
-      });
+        bloom: BLOOM_FRAMES,
+      }, anchor));
     }
-    this.shockwaves.push({
-      x, y,
-      radius: 12,
+    this.shockwaves.push(anchorTo({
+      x, y, dir: forward,
+      radius: 40,
       maxRadius: 245,
       color: '#ffffff',
       glowColor: accent,
       life: 28,
       maxLife: 28,
       fxType: 'ko_burst',
-      angle: Math.random() * Math.PI,
-    });
-    this.shockwaves.push({
-      x, y,
-      radius: 8,
-      maxRadius: 140,
-      color: '#ffffff',
-      glowColor: '#ffdd33',
-      life: 18,
-      maxLife: 18,
-    });
+      bloom: BLOOM_FRAMES,
+    }, anchor));
   }
 
-  addCallout(text, x, y, color = '#ffea4a', scale = 1.0, duration = 48) {
-    this.callouts.push({
+  addCallout(text, x, y, color = '#ffea4a', scale = 1.0, duration = 48, anchor = null) {
+    this.callouts.push(anchorTo({
       text, x, y, color, scale,
       life: duration,
       maxLife: duration,
       vy: -0.65,
-    });
+      bloom: BLOOM_FRAMES,
+    }, anchor));
   }
 
+  // Advance one world tick. Callers skip this while the world is frozen.
   update() {
+    this._advance(false);
+  }
+
+  // Hit-stop tick: only brand-new effects bloom into view, everything else holds.
+  holdContact() {
+    this._advance(true);
+  }
+
+  _advance(held) {
+    const holds = (e) => {
+      if (!held) return false;
+      if (!e.bloom) return true;
+      e.bloom--;
+      return false;
+    };
+
     for (let i = this.particles.length - 1; i >= 0; i--) {
       const p = this.particles[i];
+      if (holds(p)) continue;
+      followAnchor(p);
       p.x += p.vx;
       p.y += p.vy;
       p.vy += p.gravity;
@@ -432,6 +600,8 @@ export class ParticleSystem {
 
     for (let i = this.shockwaves.length - 1; i >= 0; i--) {
       const s = this.shockwaves[i];
+      if (holds(s)) continue;
+      followAnchor(s);
       s.life--;
       const t = 1 - s.life / s.maxLife;
       s.radius = s.maxRadius * (1 - (1 - t) * (1 - t));
@@ -440,6 +610,8 @@ export class ParticleSystem {
 
     for (let i = this.callouts.length - 1; i >= 0; i--) {
       const c = this.callouts[i];
+      if (holds(c)) continue;
+      followAnchor(c);
       c.y += c.vy;
       c.vy *= 0.94;
       c.life--;
@@ -448,7 +620,7 @@ export class ParticleSystem {
   }
 
   render(ctx, glowCtx) {
-    // 6 Distinct Attack-Specific Impact VFX (Jab Cross, Kick Crescent, Heavy Shatter, Uppercut Flare, Slam Crater, Energy Burst!)
+    // Impact silhouettes, KO blast, block shield and charge rings
     for (const s of this.shockwaves) {
       const alpha = Math.max(0, s.life / s.maxLife);
       const t = 1 - alpha;
@@ -473,119 +645,13 @@ export class ParticleSystem {
         ctx.restore();
       }
 
-      if (s.fxType === 'jab_cross') {
-        // Sharp asymmetrical 4-point martial-arts snap cross!
-        ctx.rotate(s.angle * 0.4);
-        const r = s.radius;
-        ctx.fillStyle = s.glowColor;
-        ctx.beginPath();
-        ctx.moveTo(-r * 1.4, 0); ctx.lineTo(0, -r * 0.25); ctx.lineTo(r * 1.4, 0); ctx.lineTo(0, r * 0.25); ctx.closePath();
-        ctx.fill();
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.moveTo(0, -r * 0.9); ctx.lineTo(r * 0.2, 0); ctx.lineTo(0, r * 0.9); ctx.lineTo(-r * 0.2, 0); ctx.closePath();
-        ctx.fill();
-      } else if (s.fxType === 'kick_crescent') {
-        // Sweeping tapered crescent kick wave with chromatic outer rim!
+      const mid = s.midColor || s.glowColor;
+      const rim = s.rimColor || s.glowColor;
+
+      if (s.fxType && IMPACT_STYLES[s.fxType]) {
+        // Shapes are authored facing right and mirrored to follow the attack.
         ctx.scale(s.dir || 1, 1);
-        const r = s.radius * 1.05;
-        if (s.rimColor) {
-          ctx.fillStyle = s.rimColor;
-          ctx.beginPath();
-          ctx.arc(-2, 0, r * 1.08, -Math.PI * 0.58, Math.PI * 0.48);
-          ctx.arc(-r * 0.38, 0, r * 0.88, Math.PI * 0.48, -Math.PI * 0.58, true);
-          ctx.closePath();
-          ctx.fill();
-        }
-        ctx.fillStyle = s.midColor || s.glowColor;
-        ctx.beginPath();
-        ctx.arc(0, 0, r, -Math.PI * 0.55, Math.PI * 0.45);
-        ctx.arc(-r * 0.34, 0, r * 0.85, Math.PI * 0.45, -Math.PI * 0.55, true);
-        ctx.closePath();
-        ctx.fill();
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.arc(2, 0, r * 0.72, -Math.PI * 0.4, Math.PI * 0.35);
-        ctx.arc(-r * 0.2, 0, r * 0.62, Math.PI * 0.35, -Math.PI * 0.4, true);
-        ctx.closePath();
-        ctx.fill();
-      } else if (s.fxType === 'heavy_shatter') {
-        // Jagged kinetic impact shards exploding radially with spectral rim!
-        ctx.rotate(s.angle);
-        for (let k = 0; k < 6; k++) {
-          const a = (k * Math.PI) / 3 + (k % 2) * 0.22;
-          const dist = s.radius * (0.45 + (k % 3) * 0.22);
-          ctx.save();
-          ctx.rotate(a);
-          ctx.fillStyle = k % 3 === 0 ? '#ffffff' : k % 3 === 1 ? (s.midColor || s.glowColor) : (s.rimColor || s.glowColor);
-          ctx.beginPath();
-          ctx.moveTo(dist * 0.3, -3.2);
-          ctx.lineTo(dist * 1.38, 0);
-          ctx.lineTo(dist * 0.3, 3.2);
-          ctx.closePath();
-          ctx.fill();
-          ctx.restore();
-        }
-        // Bright impact core flash with chromatic outer edge
-        const cg = ctx.createRadialGradient(0, 0, 1, 0, 0, s.radius * 0.54);
-        cg.addColorStop(0, '#ffffff');
-        cg.addColorStop(0.45, s.glowColor);
-        cg.addColorStop(0.78, s.rimColor || s.glowColor);
-        cg.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = cg;
-        ctx.beginPath(); ctx.arc(0, 0, s.radius * 0.54, 0, Math.PI * 2); ctx.fill();
-      } else if (s.fxType === 'uppercut_flare') {
-        // Vertical rising multi-hue flame-vortex ribbons!
-        const h = s.radius * 1.5;
-        const w = s.radius * 0.48;
-        const g = ctx.createLinearGradient(0, h * 0.4, 0, -h);
-        g.addColorStop(0, '#ffffff');
-        g.addColorStop(0.42, s.glowColor);
-        g.addColorStop(0.76, s.midColor || s.glowColor);
-        g.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.moveTo(-w, h * 0.3);
-        ctx.quadraticCurveTo(-w * 0.4, -h * 0.4, 0, -h);
-        ctx.quadraticCurveTo(w * 0.4, -h * 0.4, w, h * 0.3);
-        ctx.closePath();
-        ctx.fill();
-      } else if (s.fxType === 'slam_crater') {
-        // Horizontal seismic ground-shockwave oval!
-        ctx.strokeStyle = s.rimColor || s.glowColor;
-        ctx.lineWidth = Math.max(1.5, alpha * 5.5);
-        ctx.beginPath();
-        ctx.ellipse(0, 8, s.radius * 1.38, s.radius * 0.37, 0, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.strokeStyle = s.midColor || s.glowColor;
-        ctx.lineWidth = Math.max(1.2, alpha * 3.2);
-        ctx.beginPath();
-        ctx.ellipse(0, 8, s.radius * 1.12, s.radius * 0.29, 0, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.ellipse(0, 8, s.radius * 0.82, s.radius * 0.21, 0, 0, Math.PI * 2);
-        ctx.stroke();
-      } else if (s.fxType === 'energy_burst') {
-        // Crackling multi-hue electric plasma flare!
-        const cg = ctx.createRadialGradient(0, 0, 2, 0, 0, s.radius * 0.96);
-        cg.addColorStop(0, '#ffffff');
-        cg.addColorStop(0.38, s.glowColor);
-        cg.addColorStop(0.72, rgbaHex(s.rimColor || s.glowColor, 0.55));
-        cg.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = cg;
-        ctx.beginPath(); ctx.arc(0, 0, s.radius * 0.96, 0, Math.PI * 2); ctx.fill();
-        for (let b = 0; b < 4; b++) {
-          const a = s.angle + b * 1.57 + t * 2;
-          ctx.strokeStyle = b % 2 === 0 ? '#ffffff' : (s.midColor || s.glowColor);
-          ctx.lineWidth = b % 2 === 0 ? 1.8 : 2.2;
-          ctx.beginPath();
-          ctx.moveTo(0, 0);
-          ctx.lineTo(Math.cos(a) * s.radius * 0.55 + 4, Math.sin(a) * s.radius * 0.55 - 4);
-          ctx.lineTo(Math.cos(a) * s.radius * 1.12, Math.sin(a) * s.radius * 1.12);
-          ctx.stroke();
-        }
+        drawImpact(ctx, s.fxType, s.radius, t, s.glowColor, mid, rim);
       } else if (s.fxType === 'ko_burst') {
         // Dramatic radial Capcom K.O. speed-lines & blazing flash rays!
         ctx.save();
@@ -600,12 +666,13 @@ export class ParticleSystem {
         ctx.arc(0, 0, coreR, 0, Math.PI * 2);
         ctx.fill();
 
-        const rays = 24;
+        ctx.scale(s.dir || 1, 1);
+        const rays = 18;
         for (let b = 0; b < rays; b++) {
-          const a = s.angle + (b * Math.PI * 2) / rays;
+          const a = -0.85 + (b * 1.7) / (rays - 1);
           const innerR = s.radius * (b % 2 === 0 ? 0.14 : 0.28);
           const outerR = s.radius * (b % 3 === 0 ? 1.55 : b % 2 === 0 ? 1.25 : 0.92);
-          const halfW = b % 2 === 0 ? 0.055 : 0.025;
+          const halfW = b % 2 === 0 ? 0.045 : 0.02;
           ctx.fillStyle = b % 2 === 0 ? '#ffffff' : s.glowColor;
           ctx.beginPath();
           ctx.moveTo(Math.cos(a - halfW) * innerR, Math.sin(a - halfW) * innerR);
@@ -634,8 +701,9 @@ export class ParticleSystem {
         ctx.stroke();
         ctx.strokeStyle = s.glowColor || '#38bdf8';
         ctx.lineWidth = Math.max(1.4, alpha * 3.5);
+        const face = s.dir === -1 ? 0 : Math.PI;
         ctx.beginPath();
-        ctx.arc(0, 0, r, s.angle, s.angle + Math.PI * 1.25);
+        ctx.arc(0, 0, r, face - Math.PI * 0.45, face + Math.PI * 0.45);
         ctx.stroke();
         ctx.restore();
       } else {
@@ -668,28 +736,41 @@ export class ParticleSystem {
       if (glowCtx) {
         glowCtx.save();
         glowCtx.globalAlpha = alpha * (s.fxType === 'ko_burst' ? 0.9 : 0.7);
-        if (s.isSpecialImpact && s.rimColor) {
-          glowCtx.strokeStyle = s.rimColor;
-          glowCtx.lineWidth = 10;
+        if (GROUND_STYLES.has(s.fxType)) {
+          glowCtx.strokeStyle = s.glowColor;
+          glowCtx.lineWidth = 6;
           glowCtx.beginPath();
-          glowCtx.arc(s.x, s.y, s.radius * 1.12, 0, Math.PI * 2);
+          glowCtx.ellipse(s.x, s.y, s.radius * 1.2, s.radius * 0.3, 0, 0, Math.PI * 2);
           glowCtx.stroke();
-        }
-        glowCtx.strokeStyle = s.glowColor || s.color;
-        glowCtx.lineWidth = s.fxType === 'ko_burst' ? 9 : 6;
-        glowCtx.beginPath();
-        glowCtx.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
-        glowCtx.stroke();
-        if (s.fxType === 'ko_burst') {
+        } else if (IMPACT_STYLES[s.fxType]) {
           glowCtx.translate(s.x, s.y);
-          glowCtx.strokeStyle = '#ffffff';
-          glowCtx.lineWidth = 3;
-          for (let b = 0; b < 12; b++) {
-            const a = s.angle + (b * Math.PI * 2) / 12;
+          glowCtx.scale(s.dir || 1, 1);
+          drawImpact(glowCtx, s.fxType, s.radius, t, s.glowColor, s.midColor || s.glowColor, s.rimColor || s.glowColor);
+        } else {
+          if (s.isSpecialImpact && s.rimColor) {
+            glowCtx.strokeStyle = s.rimColor;
+            glowCtx.lineWidth = 10;
             glowCtx.beginPath();
-            glowCtx.moveTo(Math.cos(a) * s.radius * 0.2, Math.sin(a) * s.radius * 0.2);
-            glowCtx.lineTo(Math.cos(a) * s.radius * 1.4, Math.sin(a) * s.radius * 1.4);
+            glowCtx.arc(s.x, s.y, s.radius * 1.12, 0, Math.PI * 2);
             glowCtx.stroke();
+          }
+          glowCtx.strokeStyle = s.glowColor || s.color;
+          glowCtx.lineWidth = s.fxType === 'ko_burst' ? 9 : 6;
+          glowCtx.beginPath();
+          glowCtx.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
+          glowCtx.stroke();
+          if (s.fxType === 'ko_burst') {
+            glowCtx.translate(s.x, s.y);
+            glowCtx.scale(s.dir || 1, 1);
+            glowCtx.strokeStyle = '#ffffff';
+            glowCtx.lineWidth = 3;
+            for (let b = 0; b < 7; b++) {
+              const a = -0.75 + b * 0.25;
+              glowCtx.beginPath();
+              glowCtx.moveTo(Math.cos(a) * s.radius * 0.2, Math.sin(a) * s.radius * 0.2);
+              glowCtx.lineTo(Math.cos(a) * s.radius * 1.4, Math.sin(a) * s.radius * 1.4);
+              glowCtx.stroke();
+            }
           }
         }
         glowCtx.restore();
