@@ -40,6 +40,11 @@ let ephemeralFighterEntry = null;
 const portraitCache = new Map();
 const portraitCanvasCache = new Map();
 
+// Pose-keyed raster cache: skip PixelGrid + putImageData when the visible pose is unchanged.
+const PROCEDURAL_RASTER_CACHE_LIMIT = 48;
+const proceduralRasterCache = new WeakMap();
+const sheetRasterCache = new WeakMap();
+
 // Reusable virtual-grid canvas for blitting 44x56 -> 136x136
 const vCanvas = typeof document !== 'undefined' ? document.createElement('canvas') : null;
 if (vCanvas) {
@@ -1353,13 +1358,110 @@ function getOrCreateFighterCanvas(fighter) {
   return entry;
 }
 
+function fighterFlashFlags(fighter) {
+  const hitFlash = fighter.hitFlash > 0 && Math.floor(fighter.hitFlash / 2) % 2 === 0 ? 1 : 0;
+  const parryFlash = (fighter.parryFlash || 0) > 0 ? 1 : 0;
+  return { hitFlash, parryFlash };
+}
+
+function accessoryAnimTicks(frame) {
+  return [
+    Math.round(Math.sin(frame * 0.14) * 0.9),
+    Math.round(Math.sin(frame * 0.16) * 0.9),
+    Math.round(Math.sin(frame * 0.18) * 1.1),
+    Math.round(Math.sin(frame * 0.2) * 0.9),
+    Math.round(Math.sin(frame * 0.22) * 1.4),
+    Math.round(Math.sin(frame * 0.14) * 1.2),
+    Math.round(Math.sin(frame * 0.2)),
+  ].join(',');
+}
+
+function poseRasterKey(fighter, frame) {
+  const pose = computePose(fighter, frame);
+  const { hitFlash, parryFlash } = fighterFlashFlags(fighter);
+  const isAlt = fighter.palette === fighter.def?.altPalette ? 1 : 0;
+  const parts = [
+    fighter.def?.id || '',
+    isAlt,
+    fighter.state || '',
+    (fighter.state === FIGHTER_STATES.ATTACK || fighter.state === FIGHTER_STATES.SPECIAL || fighter.state === FIGHTER_STATES.SUPER)
+      ? (fighter.stateTime || 0)
+      : 0,
+    fighter.currentMove?.id || fighter.currentMove?.type || fighter.currentMove?.anim || '',
+    hitFlash,
+    parryFlash,
+    fighter.facing || 1,
+    accessoryAnimTicks(frame),
+  ];
+  for (const key of Object.keys(pose)) {
+    const value = pose[key];
+    if (value && typeof value === 'object') parts.push(JSON.stringify(value));
+    else if (typeof value === 'number') {
+      parts.push(key === 'torsoLean' || key === 'headTilt' ? Math.round(value * 20) / 20 : Math.round(value));
+    } else parts.push(value);
+  }
+  return parts.join('|');
+}
+
+function sheetRasterKey(fighter, frame) {
+  const { hitFlash, parryFlash } = fighterFlashFlags(fighter);
+  const isAlt = fighter.palette === fighter.def?.altPalette ? 1 : 0;
+  const frameIdx = selectSheetFrameIndex(fighter);
+  let idleBreath = 0;
+  if (fighter.state === FIGHTER_STATES.IDLE) {
+    idleBreath = Math.round(Math.sin(frame * 0.14 + (fighter.playerIdx || 0) * 1.9));
+  }
+  const crouch = fighter.state === FIGHTER_STATES.CROUCH ? 1 : 0;
+  return `${fighter.def?.id || ''}|${isAlt}|${frameIdx}|${idleBreath}|${crouch}|${hitFlash}|${parryFlash}`;
+}
+
+function getRasterCache(map, fighter) {
+  let cache = map.get(fighter);
+  if (!cache) {
+    cache = new Map();
+    map.set(fighter, cache);
+  }
+  return cache;
+}
+
+function lookupRasterCache(map, fighter, key) {
+  if (!fighter || typeof fighter !== 'object' || fighter.groundY === 999) return null;
+  const cache = map.get(fighter);
+  if (!cache || !cache.has(key)) return null;
+  const canvas = cache.get(key);
+  cache.delete(key);
+  cache.set(key, canvas);
+  return canvas;
+}
+
+function storeRasterCache(map, fighter, key, srcCanvas) {
+  if (!fighter || typeof fighter !== 'object' || fighter.groundY === 999) return;
+  const cache = getRasterCache(map, fighter);
+  if (cache.has(key)) cache.delete(key);
+  const copy = document.createElement('canvas');
+  copy.width = OUT_W;
+  copy.height = OUT_H;
+  const copyCtx = copy.getContext('2d');
+  copyCtx.imageSmoothingEnabled = false;
+  copyCtx.drawImage(srcCanvas, 0, 0);
+  cache.set(key, copy);
+  while (cache.size > PROCEDURAL_RASTER_CACHE_LIMIT) {
+    const oldest = cache.keys().next().value;
+    cache.delete(oldest);
+  }
+}
+
+function blitCachedRaster(outCtx, cached) {
+  outCtx.clearRect(0, 0, OUT_W, OUT_H);
+  outCtx.imageSmoothingEnabled = false;
+  outCtx.drawImage(cached, 0, 0);
+}
+
 // ============================================================================
 // PUBLIC CONTRACT: renderFighterPixelCanvas(fighter, frame) -> 136x136 <canvas>
 // ============================================================================
 export function renderFighterPixelCanvas(fighter, frame = 0) {
   const { canvas: outCanvas, ctx: outCtx } = getOrCreateFighterCanvas(fighter);
-  outCtx.clearRect(0, 0, OUT_W, OUT_H);
-  outCtx.imageSmoothingEnabled = false;
 
   // NEVER fall back to fighter.def.spriteId! Only use genuine sheets matching fighter.def.id directly!
   const sheet = ASSETS.fighters?.[fighter.def.id];
@@ -1368,6 +1470,14 @@ export function renderFighterPixelCanvas(fighter, frame = 0) {
   const isAlt = fighter.palette === fighter.def.altPalette;
 
   if (sheet && sheet.width >= 136) {
+    const sheetKey = sheetRasterKey(fighter, frame);
+    const cachedSheet = lookupRasterCache(sheetRasterCache, fighter, sheetKey);
+    if (cachedSheet) {
+      blitCachedRaster(outCtx, cachedSheet);
+      return outCanvas;
+    }
+    outCtx.clearRect(0, 0, OUT_W, OUT_H);
+    outCtx.imageSmoothingEnabled = false;
     const numFrames = Math.max(1, Math.floor(sheet.width / 136));
     const frameIdx = Math.min(numFrames - 1, selectSheetFrameIndex(fighter));
     const fw = Math.floor(sheet.width / numFrames);
@@ -1406,8 +1516,19 @@ export function renderFighterPixelCanvas(fighter, frame = 0) {
       outCtx.fillRect(0, 0, OUT_W, OUT_H);
       outCtx.restore();
     }
+    storeRasterCache(sheetRasterCache, fighter, sheetKey, outCanvas);
     return outCanvas;
   }
+
+  const procKey = poseRasterKey(fighter, frame);
+  const cachedProc = lookupRasterCache(proceduralRasterCache, fighter, procKey);
+  if (cachedProc) {
+    blitCachedRaster(outCtx, cachedProc);
+    return outCanvas;
+  }
+
+  outCtx.clearRect(0, 0, OUT_W, OUT_H);
+  outCtx.imageSmoothingEnabled = false;
 
   // Procedural 64x80 16-bit SNES / Octopath Traveler pixel-art fighter -> scaled ~1.7x into 136x136
   renderProceduralFighterToGrid(fighterGrid, fighter, frame);
@@ -1418,6 +1539,7 @@ export function renderFighterPixelCanvas(fighter, frame = 0) {
     // 64x80 scaled into 108x136 centered at x=14 (center x=68); outline y=78 -> ~132.6px
     outCtx.drawImage(vCanvas, 14, 0, 108, 136);
   }
+  storeRasterCache(proceduralRasterCache, fighter, procKey, outCanvas);
   return outCanvas;
 }
 

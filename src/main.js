@@ -27,6 +27,7 @@ const glowCtx = glowCanvas.getContext('2d');
 const screenFrame = document.getElementById('screen-frame');
 const uiOverlay = document.getElementById('ui-overlay');
 const gamepadStatus = document.getElementById('gamepad-status');
+const perfDebugEl = document.getElementById('perf-debug');
 
 ctx.imageSmoothingEnabled = false;
 glowCtx.imageSmoothingEnabled = false;
@@ -108,7 +109,7 @@ const appState = {
   match: null,
   bgStagePreview: new StageController(STAGES[0]),
   globalFrame: 0,
-  lastUiHtml: '',
+  showPerfDebug: true,
 };
 
 // Wire WebRTC Online 1v1 connection callbacks
@@ -192,6 +193,13 @@ document.getElementById('btn-fullscreen').addEventListener('click', () => {
 
 window.addEventListener('pointerdown', () => audio.unlock(), { once: true });
 window.addEventListener('keydown', () => audio.unlock(), { once: true });
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'F3' || e.code === 'Backquote') {
+    e.preventDefault();
+    appState.showPerfDebug = !appState.showPerfDebug;
+    if (perfDebugEl) perfDebugEl.hidden = !appState.showPerfDebug;
+  }
+});
 
 // === Mode & Match Launchers ===
 const TITLE_OPTIONS = [
@@ -249,7 +257,6 @@ function startAttractDemo() {
   syncHd2dStage(appState.match.stage);
   audio.playBGM(stageDef.bgm, 1.0);
   uiOverlay.className = 'interactive';
-  appState.lastUiHtml = '';
 }
 
 function exitDemoToTitle() {
@@ -317,7 +324,6 @@ function startMatch() {
   audio.sfx('roundBell');
   syncHd2dStage(stageCtrl);
   uiOverlay.className = '';
-  appState.lastUiHtml = '';
   renderStaticUI();
 }
 
@@ -1257,7 +1263,157 @@ function renderStaticUI() {
     }
 
     uiOverlay.className = '';
-    appState.lastUiHtml = '';
+  }
+}
+
+function hudEl(id) {
+  return document.getElementById(id);
+}
+
+function setHudText(id, text) {
+  const el = hudEl(id);
+  if (el && el.textContent !== text) el.textContent = text;
+}
+
+function setHudWidth(id, pct) {
+  const el = hudEl(id);
+  if (!el) return;
+  const next = `${pct}%`;
+  if (el.style.width !== next) el.style.width = next;
+}
+
+function setHudClass(id, className, on) {
+  const el = hudEl(id);
+  if (el) el.classList.toggle(className, !!on);
+}
+
+function ensureMatchHud() {
+  if (hudEl('match-hud')) return;
+  uiOverlay.className = appState.screen === 'demo' ? 'interactive' : '';
+  uiOverlay.innerHTML = `
+    <div id="match-hud">
+      <div class="hud-top">
+        <img id="hud-p1-portrait" class="hud-portrait" alt="" />
+        <div class="hud-side left">
+          <div class="hud-name-row">
+            <span id="hud-p1-name" class="hud-name"></span>
+            <div class="round-dots">
+              <span id="hud-p1-dot-1" class="round-dot"></span>
+              <span id="hud-p1-dot-2" class="round-dot"></span>
+            </div>
+          </div>
+          <div class="hp-bar-outer">
+            <div id="hud-p1-drain" class="hp-drain"></div>
+            <div id="hud-p1-fill" class="hp-fill"></div>
+          </div>
+          <div class="stun-bar-outer"><div id="hud-p1-stun" class="stun-fill"></div></div>
+        </div>
+        <div id="hud-timer" class="hud-timer"></div>
+        <div class="hud-side right">
+          <div class="hud-name-row">
+            <span id="hud-p2-name" class="hud-name"></span>
+            <div class="round-dots">
+              <span id="hud-p2-dot-1" class="round-dot"></span>
+              <span id="hud-p2-dot-2" class="round-dot"></span>
+            </div>
+          </div>
+          <div class="hp-bar-outer">
+            <div id="hud-p2-drain" class="hp-drain"></div>
+            <div id="hud-p2-fill" class="hp-fill"></div>
+          </div>
+          <div class="stun-bar-outer right"><div id="hud-p2-stun" class="stun-fill"></div></div>
+        </div>
+        <img id="hud-p2-portrait" class="hud-portrait flip" alt="" />
+      </div>
+      <div class="hud-sub-bar">
+        <div class="super-wrap left">
+          <div class="super-outer"><div id="hud-p1-super" class="super-fill"></div></div>
+          <div id="hud-p1-super-label" class="super-label"></div>
+        </div>
+        <div class="deck-hud">
+          <div id="hud-deck-title" class="deck-hud-title"></div>
+          <div id="hud-deck-meter" class="deck-meter"><div id="hud-deck-fill" class="deck-meter-fill"></div></div>
+        </div>
+        <div class="super-wrap right" style="align-items:flex-end">
+          <div class="super-outer" style="width:100%"><div id="hud-p2-super" class="super-fill" style="margin-left:auto"></div></div>
+          <div id="hud-p2-super-label" class="super-label"></div>
+        </div>
+      </div>
+      <div id="hud-feed-left" class="battle-feed-left"></div>
+      <div id="hud-feed-right" class="battle-feed-right"></div>
+      <div id="hud-banner" class="center-banner" hidden>
+        <div id="hud-banner-big" class="banner-big"></div>
+        <div id="hud-banner-sub" class="banner-sub" hidden></div>
+      </div>
+      <div id="hud-pad" class="snes-pad-vis" hidden>
+        <div class="snes-dpad">
+          <div class="dpad-cell blank"></div><div id="pad-UP" class="dpad-cell"></div><div class="dpad-cell blank"></div>
+          <div id="pad-LEFT" class="dpad-cell"></div><div class="dpad-cell"></div><div id="pad-RIGHT" class="dpad-cell"></div>
+          <div class="dpad-cell blank"></div><div id="pad-DOWN" class="dpad-cell"></div><div class="dpad-cell blank"></div>
+        </div>
+        <div class="snes-mid">
+          <div class="snes-shoulders">
+            <span id="pad-L" class="snes-pill">L: THROW/SLAM</span>
+            <span id="pad-R" class="snes-pill">R: DASH/SP</span>
+          </div>
+          <div class="snes-shoulders">
+            <span id="pad-SELECT" class="snes-pill">SEL</span>
+            <span id="pad-START" class="snes-pill">START</span>
+          </div>
+        </div>
+        <div class="snes-face">
+          <div></div><div id="pad-X" class="face-btn fb-x">X</div><div></div>
+          <div id="pad-Y" class="face-btn fb-y">Y</div><div></div><div id="pad-A" class="face-btn fb-a">A</div>
+          <div></div><div id="pad-B" class="face-btn fb-b">B</div><div></div>
+        </div>
+      </div>
+      <div id="demo-press-start" hidden style="position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding-bottom:16px;cursor:pointer;pointer-events:auto">
+        <div class="demo-blink" style="font-size:11px;color:#ffdd33;background:rgba(8,10,20,0.84);border:2px solid #ffdd33;padding:7px 14px;border-radius:4px;text-shadow:2px 2px 0 #140924">
+          DEMO PLAY — PRESS START OR CLICK TO PLAY
+        </div>
+      </div>
+      <button id="btn-unlock-audio" hidden style="position:absolute;bottom:14px;right:14px;z-index:20;pointer-events:auto;font-family:var(--font-pixel);font-size:8px;padding:6px 10px;background:#ef4444;color:#fff;border:2px solid #ffdd33;border-radius:4px;cursor:pointer">
+        🔊 ENABLE AUDIO
+      </button>
+    </div>
+  `;
+  hudEl('demo-press-start')?.addEventListener('click', exitDemoToTitle);
+  hudEl('btn-unlock-audio')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    audio.unlock();
+    audio.sfx('menuConfirm');
+    const bgm = appState.match?.stage?.def?.bgm;
+    if (bgm) audio.playBGM(bgm, 1.0);
+  });
+}
+
+function syncBattleFeed(containerId, items = []) {
+  const root = hudEl(containerId);
+  if (!root) return;
+  while (root.children.length > items.length) root.removeChild(root.lastChild);
+  while (root.children.length < items.length) {
+    const node = document.createElement('div');
+    node.className = 'battle-feed-item';
+    root.appendChild(node);
+  }
+  for (let i = 0; i < items.length; i++) {
+    const item = items[i];
+    const node = root.children[i];
+    if (node.textContent !== item.text) node.textContent = item.text;
+    if (node.style.color !== item.color) node.style.color = item.color;
+    const op = Math.max(0, Math.min(1, item.life / 18)).toFixed(2);
+    if (node.style.opacity !== op) node.style.opacity = op;
+  }
+}
+
+function syncPadOverlay() {
+  const pad = hudEl('hud-pad');
+  if (!pad) return;
+  pad.hidden = !appState.showPadOverlay;
+  if (!appState.showPadOverlay) return;
+  const c = input.getChannel(0).curr;
+  for (const btn of ['UP', 'DOWN', 'LEFT', 'RIGHT', 'Y', 'X', 'B', 'A', 'L', 'R', 'START', 'SELECT']) {
+    hudEl(`pad-${btn}`)?.classList.toggle('on', !!c[btn]);
   }
 }
 
@@ -1266,6 +1422,8 @@ function updateMatchHUD() {
   const m = appState.match;
   if (!m || appState.paused || appState.showControlsModal || appState.showGuideModal || m.phase === 'match_over') return;
 
+  ensureMatchHud();
+
   const [f1, f2] = m.fighters;
   const p1Pct = Math.max(0, (f1.hp / f1.maxHp) * 100);
   const p1Drain = Math.max(0, (f1.displayHp / f1.maxHp) * 100);
@@ -1273,57 +1431,46 @@ function updateMatchHUD() {
   const p2Drain = Math.max(0, (f2.displayHp / f2.maxHp) * 100);
   const s1Pct = (f1.superMeter / MAX_SUPER) * 100;
   const s2Pct = (f2.superMeter / MAX_SUPER) * 100;
+  const p1StunPct = Math.max(0, Math.min(100, (f1.stun / (f1.maxStun || 100)) * 100));
+  const p2StunPct = Math.max(0, Math.min(100, (f2.stun / (f2.maxStun || 100)) * 100));
 
-  const stage = m.stage;
-  const layerText = stage.currentLayer.name;
-  const deckPct = Math.round(stage.deckIntegrityRatio * 100);
-  const p1Shift = f1.def.hueShift || 0;
-  const p2Shift = f2.def.hueShift || 0;
-
-  let padHtml = '';
-  if (appState.showPadOverlay) {
-    const c = input.getChannel(0).curr;
-    padHtml = `
-      <div class="snes-pad-vis">
-        <div class="snes-dpad">
-          <div class="dpad-cell blank"></div><div class="dpad-cell ${c.UP ? 'on' : ''}"></div><div class="dpad-cell blank"></div>
-          <div class="dpad-cell ${c.LEFT ? 'on' : ''}"></div><div class="dpad-cell"></div><div class="dpad-cell ${c.RIGHT ? 'on' : ''}"></div>
-          <div class="dpad-cell blank"></div><div class="dpad-cell ${c.DOWN ? 'on' : ''}"></div><div class="dpad-cell blank"></div>
-        </div>
-        <div class="snes-mid">
-          <div class="snes-shoulders">
-            <span class="snes-pill ${c.L ? 'on' : ''}">L: THROW/SLAM</span>
-            <span class="snes-pill ${c.R ? 'on' : ''}">R: DASH/SP</span>
-          </div>
-          <div class="snes-shoulders">
-            <span class="snes-pill ${c.SELECT ? 'on' : ''}">SEL</span>
-            <span class="snes-pill ${c.START ? 'on' : ''}">START</span>
-          </div>
-        </div>
-        <div class="snes-face">
-          <div></div><div class="face-btn fb-x ${c.X ? 'on' : ''}">X</div><div></div>
-          <div class="face-btn fb-y ${c.Y ? 'on' : ''}">Y</div><div></div><div class="face-btn fb-a ${c.A ? 'on' : ''}">A</div>
-          <div></div><div class="face-btn fb-b ${c.B ? 'on' : ''}">B</div><div></div>
-        </div>
-      </div>
-    `;
+  const p1Portrait = hudEl('hud-p1-portrait');
+  const p2Portrait = hudEl('hud-p2-portrait');
+  const p1Src = getFighterPortraitDataUrl(f1.def);
+  const p2Src = getFighterPortraitDataUrl(f2.def);
+  if (p1Portrait && p1Portrait.getAttribute('src') !== p1Src) {
+    p1Portrait.src = p1Src;
+    p1Portrait.alt = f1.def.name;
+  }
+  if (p2Portrait && p2Portrait.getAttribute('src') !== p2Src) {
+    p2Portrait.src = p2Src;
+    p2Portrait.alt = f2.def.name;
   }
 
-  const isDemo = appState.screen === 'demo';
-  const blinkOn = Math.floor(appState.globalFrame / 26) % 2 === 0;
-  const demoBannerHtml = isDemo ? `
-    <div id="demo-press-start" style="position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding-bottom:16px;cursor:pointer;pointer-events:auto">
-      <div class="demo-blink" style="font-size:11px;color:#ffdd33;background:rgba(8,10,20,0.84);border:2px solid #ffdd33;padding:7px 14px;border-radius:4px;text-shadow:2px 2px 0 #140924">
-        DEMO PLAY — PRESS START OR CLICK TO PLAY
-      </div>
-    </div>
-  ` : '';
+  setHudText('hud-p1-name', f1.def.name);
+  setHudText('hud-p2-name', f2.def.name);
+  setHudClass('hud-p1-dot-1', 'won', f1.roundsWon >= 1);
+  setHudClass('hud-p1-dot-2', 'won', f1.roundsWon >= 2);
+  setHudClass('hud-p2-dot-1', 'won', f2.roundsWon >= 1);
+  setHudClass('hud-p2-dot-2', 'won', f2.roundsWon >= 2);
+  setHudWidth('hud-p1-drain', p1Drain);
+  setHudWidth('hud-p1-fill', p1Pct);
+  setHudWidth('hud-p2-drain', p2Drain);
+  setHudWidth('hud-p2-fill', p2Pct);
+  setHudClass('hud-p1-fill', 'danger', p1Pct < 25);
+  setHudClass('hud-p2-fill', 'danger', p2Pct < 25);
+  setHudWidth('hud-p1-stun', p1StunPct);
+  setHudWidth('hud-p2-stun', p2StunPct);
+  setHudClass('hud-p1-stun', 'dizzy', f1.dizzyTimer > 0);
+  setHudClass('hud-p2-stun', 'dizzy', f2.dizzyTimer > 0);
+  setHudText('hud-timer', m.mode === 'training' ? '∞' : String(m.timer).padStart(2, '0'));
 
-  const audioUnlockBtn = !audio.isUnlocked && audio.enabled ? `
-    <button id="btn-unlock-audio" style="position:absolute;bottom:14px;right:14px;z-index:20;pointer-events:auto;font-family:var(--font-pixel);font-size:8px;padding:6px 10px;background:#ef4444;color:#fff;border:2px solid #ffdd33;border-radius:4px;cursor:pointer">
-      🔊 ENABLE AUDIO
-    </button>
-  ` : '';
+  setHudWidth('hud-p1-super', s1Pct);
+  setHudWidth('hud-p2-super', s2Pct);
+  setHudClass('hud-p1-super', 'max', s1Pct >= 100);
+  setHudClass('hud-p2-super', 'max', s2Pct >= 100);
+  setHudText('hud-p1-super-label', s1Pct >= 100 ? 'OVERCLOCK READY! (L + R)' : `SUPER ${Math.floor(s1Pct)}%`);
+  setHudText('hud-p2-super-label', s2Pct >= 100 ? 'OVERCLOCK READY!' : `SUPER ${Math.floor(s2Pct)}%`);
 
   const modeBadge = appState.mode === 'arcade' && appState.screen === 'match'
     ? ` • STG ${appState.arcadeStageIdx + 1}/10 (AI LV.${appState.aiLevel})`
@@ -1331,99 +1478,33 @@ function updateMatchHUD() {
       ? ` • SURVIVAL #${appState.survivalStreak + 1} (AI LV.${appState.aiLevel})`
       : '';
   const pingBadge = (netplay.status === 'connected' ? ` • P2P ${netplay.pingMs}ms` : '') + modeBadge;
+  setHudText('hud-deck-title', `${m.stage.currentLayer.name}${pingBadge}`);
+  const deckMeter = hudEl('hud-deck-meter');
+  if (deckMeter) deckMeter.hidden = !m.stage.canBreakDeck;
+  if (m.stage.canBreakDeck) setHudWidth('hud-deck-fill', Math.round(m.stage.deckIntegrityRatio * 100));
 
-  const p1StunPct = Math.max(0, Math.min(100, (f1.stun / (f1.maxStun || 100)) * 100));
-  const p2StunPct = Math.max(0, Math.min(100, (f2.stun / (f2.maxStun || 100)) * 100));
+  syncBattleFeed('hud-feed-left', m.battleFeed?.left);
+  syncBattleFeed('hud-feed-right', m.battleFeed?.right);
 
-  const renderFeedItems = (items = []) => items.map((item) => {
-    const op = Math.max(0, Math.min(1, item.life / 18)).toFixed(1);
-    return `<div class="battle-feed-item" style="color:${item.color};opacity:${op}">${item.text}</div>`;
-  }).join('');
-
-  const html = `
-    <div class="hud-top">
-      <img class="hud-portrait" src="${getFighterPortraitDataUrl(f1.def)}" alt="${f1.def.name}" />
-      <div class="hud-side left">
-        <div class="hud-name-row">
-          <span class="hud-name">${f1.def.name}</span>
-          <div class="round-dots">
-            <span class="round-dot ${f1.roundsWon >= 1 ? 'won' : ''}"></span>
-            <span class="round-dot ${f1.roundsWon >= 2 ? 'won' : ''}"></span>
-          </div>
-        </div>
-        <div class="hp-bar-outer">
-          <div class="hp-drain" style="width:${p1Drain}%"></div>
-          <div class="hp-fill ${p1Pct < 25 ? 'danger' : ''}" style="width:${p1Pct}%"></div>
-        </div>
-        <div class="stun-bar-outer"><div class="stun-fill ${f1.dizzyTimer > 0 ? 'dizzy' : ''}" style="width:${p1StunPct}%"></div></div>
-      </div>
-
-      <div class="hud-timer">${m.mode === 'training' ? '∞' : String(m.timer).padStart(2, '0')}</div>
-
-      <div class="hud-side right">
-        <div class="hud-name-row">
-          <span class="hud-name">${f2.def.name}</span>
-          <div class="round-dots">
-            <span class="round-dot ${f2.roundsWon >= 1 ? 'won' : ''}"></span>
-            <span class="round-dot ${f2.roundsWon >= 2 ? 'won' : ''}"></span>
-          </div>
-        </div>
-        <div class="hp-bar-outer">
-          <div class="hp-drain" style="width:${p2Drain}%"></div>
-          <div class="hp-fill ${p2Pct < 25 ? 'danger' : ''}" style="width:${p2Pct}%"></div>
-        </div>
-        <div class="stun-bar-outer right"><div class="stun-fill ${f2.dizzyTimer > 0 ? 'dizzy' : ''}" style="width:${p2StunPct}%"></div></div>
-      </div>
-      <img class="hud-portrait flip" src="${getFighterPortraitDataUrl(f2.def)}" alt="${f2.def.name}" />
-    </div>
-
-    <div class="hud-sub-bar">
-      <div class="super-wrap left">
-        <div class="super-outer"><div class="super-fill ${s1Pct >= 100 ? 'max' : ''}" style="width:${s1Pct}%"></div></div>
-        <div class="super-label">${s1Pct >= 100 ? 'OVERCLOCK READY! (L + R)' : `SUPER ${Math.floor(s1Pct)}%`}</div>
-      </div>
-
-      <div class="deck-hud">
-        <div class="deck-hud-title">${layerText}${pingBadge}</div>
-        ${stage.canBreakDeck ? `
-          <div class="deck-meter"><div class="deck-meter-fill" style="width:${deckPct}%"></div></div>
-        ` : ''}
-      </div>
-
-      <div class="super-wrap right" style="align-items:flex-end">
-        <div class="super-outer" style="width:100%"><div class="super-fill ${s2Pct >= 100 ? 'max' : ''}" style="width:${s2Pct}%;margin-left:auto"></div></div>
-        <div class="super-label">${s2Pct >= 100 ? 'OVERCLOCK READY!' : `SUPER ${Math.floor(s2Pct)}%`}</div>
-      </div>
-    </div>
-
-    <div class="battle-feed-left">${renderFeedItems(m.battleFeed?.left)}</div>
-    <div class="battle-feed-right">${renderFeedItems(m.battleFeed?.right)}</div>
-
-    ${m.bannerText ? `
-      <div class="center-banner">
-        <div class="banner-big">${m.bannerText}</div>
-        ${m.bannerSub ? `<div class="banner-sub">${m.bannerSub}</div>` : ''}
-      </div>
-    ` : ''}
-
-    ${padHtml}
-    ${demoBannerHtml}
-    ${audioUnlockBtn}
-  `;
-
-  if (html !== appState.lastUiHtml) {
-    uiOverlay.innerHTML = html;
-    appState.lastUiHtml = html;
-    if (isDemo) {
-      document.getElementById('demo-press-start')?.addEventListener('click', exitDemoToTitle);
+  const banner = hudEl('hud-banner');
+  const bannerSub = hudEl('hud-banner-sub');
+  if (banner) {
+    banner.hidden = !m.bannerText;
+    if (m.bannerText) {
+      setHudText('hud-banner-big', m.bannerText);
+      if (bannerSub) {
+        bannerSub.hidden = !m.bannerSub;
+        if (m.bannerSub) setHudText('hud-banner-sub', m.bannerSub);
+      }
     }
-    document.getElementById('btn-unlock-audio')?.addEventListener('click', (e) => {
-      e.stopPropagation();
-      audio.unlock();
-      audio.sfx('menuConfirm');
-      audio.playBGM(m.stage.def.bgm, 1.0);
-    });
   }
+
+  syncPadOverlay();
+
+  const demoBanner = hudEl('demo-press-start');
+  if (demoBanner) demoBanner.hidden = appState.screen !== 'demo';
+  const audioBtn = hudEl('btn-unlock-audio');
+  if (audioBtn) audioBtn.hidden = !(!audio.isUnlocked && audio.enabled);
 }
 
 // Helper: apply calibrated 3D->2D combat plane transform using hd2d.projectToScreen
@@ -1452,16 +1533,25 @@ function applyHd2dOverlayTransform(targetCtx) {
 }
 
 // === Main 60FPS Render & Game Loop ===
+function glowPassActive() {
+  return VISUAL_MODES[appState.visualModeIdx] === 'crt';
+}
+
 function renderFrame() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  glowCtx.clearRect(0, 0, glowCanvas.width, glowCanvas.height);
 
   const visualMode = VISUAL_MODES[appState.visualModeIdx];
   const isHD2D = visualMode === 'hd2d';
   const useWebGL = isHD2D && !!(hd2d && hd2d.ready);
+  const useGlow = glowPassActive();
+  const gctx = useGlow ? glowCtx : null;
 
   if (webglCanvas) {
     webglCanvas.style.display = useWebGL ? 'block' : 'none';
+  }
+  glowCanvas.style.display = useGlow ? 'block' : 'none';
+  if (useGlow) {
+    glowCtx.clearRect(0, 0, glowCanvas.width, glowCanvas.height);
   }
 
   if (useWebGL) {
@@ -1470,15 +1560,19 @@ function renderFrame() {
   } else {
     ctx.imageSmoothingEnabled = false;
   }
-  glowCtx.imageSmoothingEnabled = visualMode !== 'raw';
-  if (visualMode !== 'raw') {
-    glowCtx.imageSmoothingQuality = 'high';
+  if (gctx) {
+    gctx.imageSmoothingEnabled = visualMode !== 'raw';
+    if (visualMode !== 'raw') {
+      gctx.imageSmoothingQuality = 'high';
+    }
   }
 
+  lastDrawPath = useWebGL ? 'hd2d-webgl' : (isHD2D ? 'hd2d-2d-fallback' : (visualMode === 'crt' ? 'crt-2d' : 'raw-2d'));
+
   ctx.save();
-  glowCtx.save();
+  if (gctx) gctx.save();
   ctx.scale(2, 2);
-  glowCtx.scale(2, 2);
+  if (gctx) gctx.scale(2, 2);
 
   if ((appState.screen === 'match' || appState.screen === 'demo') && appState.match) {
     const m = appState.match;
@@ -1539,51 +1633,53 @@ function renderFrame() {
               ? Math.max(0.5, Math.min(2.0, Math.hypot(spR.x - sp.x, spR.y - sp.y) / 50))
               : camera.zoom;
             ctx.save();
-            glowCtx.save();
+            if (gctx) gctx.save();
             ctx.translate(sp.x, sp.y);
             ctx.scale(sc, sc);
-            glowCtx.translate(sp.x, sp.y);
-            glowCtx.scale(sc, sc);
-            drawProjectile(ctx, glowCtx, { ...p, x: 0, y: 0 }, appState.globalFrame);
+            if (gctx) {
+              gctx.translate(sp.x, sp.y);
+              gctx.scale(sc, sc);
+            }
+            drawProjectile(ctx, gctx, { ...p, x: 0, y: 0 }, appState.globalFrame);
             ctx.restore();
-            glowCtx.restore();
+            if (gctx) gctx.restore();
             continue;
           }
         }
         ctx.save();
-        glowCtx.save();
+        if (gctx) gctx.save();
         applyHd2dOverlayTransform(ctx);
-        applyHd2dOverlayTransform(glowCtx);
-        drawProjectile(ctx, glowCtx, p, appState.globalFrame);
+        if (gctx) applyHd2dOverlayTransform(gctx);
+        drawProjectile(ctx, gctx, p, appState.globalFrame);
         ctx.restore();
-        glowCtx.restore();
+        if (gctx) gctx.restore();
       }
 
       ctx.save();
-      glowCtx.save();
+      if (gctx) gctx.save();
       applyHd2dOverlayTransform(ctx);
-      applyHd2dOverlayTransform(glowCtx);
-      drawFighterCombatEffects(ctx, glowCtx, f1, appState.globalFrame);
-      drawFighterCombatEffects(ctx, glowCtx, f2, appState.globalFrame);
+      if (gctx) applyHd2dOverlayTransform(gctx);
+      drawFighterCombatEffects(ctx, gctx, f1, appState.globalFrame);
+      drawFighterCombatEffects(ctx, gctx, f2, appState.globalFrame);
       ctx.restore();
-      glowCtx.restore();
+      if (gctx) gctx.restore();
 
       if (camera.superFreeze <= 0) {
         ctx.save();
-        glowCtx.save();
+        if (gctx) gctx.save();
         applyHd2dOverlayTransform(ctx);
-        applyHd2dOverlayTransform(glowCtx);
-        particles.render(ctx, glowCtx);
+        if (gctx) applyHd2dOverlayTransform(gctx);
+        particles.render(ctx, gctx);
         ctx.restore();
-        glowCtx.restore();
+        if (gctx) gctx.restore();
       }
     } else {
       ctx.save();
-      glowCtx.save();
+      if (gctx) gctx.save();
       camera.applyTransform(ctx);
-      camera.applyTransform(glowCtx);
+      if (gctx) camera.applyTransform(gctx);
 
-      m.stage.renderBackground(ctx, glowCtx, camera.x, appState.globalFrame, isHD2D);
+      m.stage.renderBackground(ctx, gctx, camera.x, appState.globalFrame, isHD2D);
 
       if (camera.superFreeze > 0) {
         ctx.fillStyle = 'rgba(4, 8, 28, 0.80)';
@@ -1609,21 +1705,21 @@ function renderFrame() {
 
       m.stage.renderReflections?.(ctx, m.fighters, appState.globalFrame, isHD2D);
 
-      drawFighter(ctx, glowCtx, f1, appState.globalFrame);
-      drawFighter(ctx, glowCtx, f2, appState.globalFrame);
+      drawFighter(ctx, gctx, f1, appState.globalFrame);
+      drawFighter(ctx, gctx, f2, appState.globalFrame);
 
       for (const p of m.projectiles) {
-        drawProjectile(ctx, glowCtx, p, appState.globalFrame);
+        drawProjectile(ctx, gctx, p, appState.globalFrame);
       }
 
       if (camera.superFreeze <= 0) {
-        particles.render(ctx, glowCtx);
+        particles.render(ctx, gctx);
       }
 
       ctx.restore();
-      glowCtx.restore();
+      if (gctx) gctx.restore();
 
-      m.stage.renderForeground?.(ctx, glowCtx, camera.x, appState.globalFrame, isHD2D);
+      m.stage.renderForeground?.(ctx, gctx, camera.x, appState.globalFrame, isHD2D);
     }
 
     // STREET FIGHTER III: 3RD STRIKE DRAMATIC SUPER ART PORTRAIT CUT-IN SLASH BANNER!
@@ -1705,21 +1801,23 @@ function renderFrame() {
 
     // Fallback 2D HD-2D atmosphere pass only when WebGL HD-2D is inactive
     if (isHD2D && !useWebGL) {
-      glowCtx.save();
+      if (gctx) gctx.save();
       for (let r = 0; r < 3; r++) {
         const rx = 110 + r * 210 + Math.sin(appState.globalFrame * 0.008 + r) * 35;
-        const grad = glowCtx.createLinearGradient(rx, 0, rx - 95, GAME_H);
-        grad.addColorStop(0, 'rgba(255, 224, 145, 0.24)');
-        grad.addColorStop(0.65, 'rgba(255, 200, 110, 0.08)');
-        grad.addColorStop(1, 'rgba(255, 200, 110, 0)');
-        glowCtx.fillStyle = grad;
-        glowCtx.beginPath();
-        glowCtx.moveTo(rx - 28, 0);
-        glowCtx.lineTo(rx + 46, 0);
-        glowCtx.lineTo(rx - 52, GAME_H);
-        glowCtx.lineTo(rx - 130, GAME_H);
-        glowCtx.closePath();
-        glowCtx.fill();
+        if (gctx) {
+          const grad = gctx.createLinearGradient(rx, 0, rx - 95, GAME_H);
+          grad.addColorStop(0, 'rgba(255, 224, 145, 0.24)');
+          grad.addColorStop(0.65, 'rgba(255, 200, 110, 0.08)');
+          grad.addColorStop(1, 'rgba(255, 200, 110, 0)');
+          gctx.fillStyle = grad;
+          gctx.beginPath();
+          gctx.moveTo(rx - 28, 0);
+          gctx.lineTo(rx + 46, 0);
+          gctx.lineTo(rx - 52, GAME_H);
+          gctx.lineTo(rx - 130, GAME_H);
+          gctx.closePath();
+          gctx.fill();
+        }
       }
       for (const m of appState.hd2dMotes) {
         m.x = (m.x + m.vx + GAME_W) % GAME_W;
@@ -1727,12 +1825,14 @@ function renderFrame() {
         const alpha = 0.28 + 0.24 * Math.sin(appState.globalFrame * 0.05 + m.phase);
         ctx.fillStyle = `rgba(255, 244, 200, ${alpha})`;
         ctx.fillRect(Math.round(m.x), Math.round(m.y), Math.ceil(m.size), Math.ceil(m.size));
-        glowCtx.fillStyle = `rgba(255, 220, 130, ${alpha * 0.9})`;
-        glowCtx.beginPath();
-        glowCtx.arc(m.x, m.y, m.size * 2.2, 0, Math.PI * 2);
-        glowCtx.fill();
+        if (gctx) {
+          gctx.fillStyle = `rgba(255, 220, 130, ${alpha * 0.9})`;
+          gctx.beginPath();
+          gctx.arc(m.x, m.y, m.size * 2.2, 0, Math.PI * 2);
+          gctx.fill();
+        }
       }
-      glowCtx.restore();
+      if (gctx) gctx.restore();
     }
 
     if (camera.flashAlpha > 0.01) {
@@ -1743,7 +1843,6 @@ function renderFrame() {
       ctx.restore();
     }
   } else {
-    appState.bgStagePreview.update(appState.globalFrame, [], particles, audio, camera);
     const panX = 430 + Math.sin(appState.globalFrame * 0.007) * 95;
     if (useWebGL) {
       syncHd2dStage(appState.bgStagePreview);
@@ -1759,23 +1858,31 @@ function renderFrame() {
       });
     } else {
       ctx.save();
-      glowCtx.save();
+      if (gctx) gctx.save();
       ctx.translate(GAME_W / 2 - panX, 0);
-      glowCtx.translate(GAME_W / 2 - panX, 0);
-      appState.bgStagePreview.renderBackground(ctx, glowCtx, panX, appState.globalFrame, isHD2D);
-      appState.bgStagePreview.renderForeground?.(ctx, glowCtx, panX, appState.globalFrame, isHD2D);
+      if (gctx) gctx.translate(GAME_W / 2 - panX, 0);
+      appState.bgStagePreview.renderBackground(ctx, gctx, panX, appState.globalFrame, isHD2D);
+      appState.bgStagePreview.renderForeground?.(ctx, gctx, panX, appState.globalFrame, isHD2D);
       ctx.restore();
-      glowCtx.restore();
+      if (gctx) gctx.restore();
     }
   }
 
   ctx.restore();
-  glowCtx.restore();
+  if (gctx) gctx.restore();
 }
 
 let prevMatchPhase = '';
 let rafId = 0;
 let isUnloading = false;
+let lastDrawPath = 'boot';
+let lastRafTs = 0;
+let simAccumulatorMs = 0;
+let perfMsEma = 16.7;
+let lastSimSteps = 0;
+
+const SIM_STEP_MS = 1000 / 60;
+const MAX_SIM_STEPS = 4;
 
 function cleanupBeforeUnload() {
   if (isUnloading) return;
@@ -1794,14 +1901,15 @@ document.addEventListener('visibilitychange', () => {
     audio.suspendForBackground();
   } else if (!isUnloading) {
     audio.resumeFromBackground();
+    lastRafTs = 0;
+    simAccumulatorMs = 0;
   }
 });
 
 window.addEventListener('pagehide', cleanupBeforeUnload);
 window.addEventListener('beforeunload', cleanupBeforeUnload);
 
-function tick() {
-  if (isUnloading) return;
+function simulateOneFrame() {
   appState.globalFrame++;
 
   const facings = appState.match ? [appState.match.fighters[0].facing, appState.match.fighters[1].facing] : [1, -1];
@@ -1844,7 +1952,45 @@ function tick() {
     prevMatchPhase = appState.match.phase;
   }
 
+  if (appState.screen !== 'match' && appState.screen !== 'demo') {
+    appState.bgStagePreview.update(appState.globalFrame, [], particles, audio, camera);
+  }
+}
+
+function updatePerfDebug(frameMs) {
+  if (!perfDebugEl) return;
+  perfDebugEl.hidden = !appState.showPerfDebug;
+  if (!appState.showPerfDebug) return;
+  perfMsEma = perfMsEma * 0.85 + frameMs * 0.15;
+  const particleCount = particles.particles.length;
+  perfDebugEl.textContent =
+    `${perfMsEma.toFixed(1)} ms/frame\n` +
+    `sim ${lastSimSteps}× @ 60Hz\n` +
+    `draw ${lastDrawPath}\n` +
+    `particles ${particleCount}\n` +
+    `F3 / \` toggle`;
+}
+
+function tick(ts = 0) {
+  if (isUnloading) return;
+  if (!lastRafTs) lastRafTs = ts || performance.now();
+  const now = ts || performance.now();
+  let dt = now - lastRafTs;
+  lastRafTs = now;
+  if (dt > 250) dt = 250;
+  if (dt < 0) dt = 0;
+  simAccumulatorMs += dt;
+
+  lastSimSteps = 0;
+  while (simAccumulatorMs >= SIM_STEP_MS && lastSimSteps < MAX_SIM_STEPS) {
+    simulateOneFrame();
+    simAccumulatorMs -= SIM_STEP_MS;
+    lastSimSteps++;
+  }
+  if (lastSimSteps === MAX_SIM_STEPS) simAccumulatorMs = 0;
+
   renderFrame();
+  updatePerfDebug(dt);
   if (!isUnloading) {
     rafId = requestAnimationFrame(tick);
   }
