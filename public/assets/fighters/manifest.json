@@ -1,14 +1,25 @@
 {
   "frameWidth": 136,
   "frameHeight": 136,
+  "layout": "v2",
   "frames": [
     "idle",
-    "walk",
+    "walk0",
+    "walk1",
+    "walk2",
+    "walk3",
     "punch",
     "kick",
     "special",
     "block",
     "hit",
-    "victory"
+    "victory",
+    "crouch"
+  ],
+  "walkFrames": [
+    "walk0",
+    "walk1",
+    "walk2",
+    "walk3"
   ]
 }

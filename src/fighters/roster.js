@@ -18,7 +18,7 @@ export const ROSTER_CATEGORIES = [
 
 function makeFighter({
   id, name, fullName, category, title, archetype, hometown,
-  spriteBase = null, hueShift = 0, homeStage = 'dallas635', hpScale = 1.0,
+  homeStage = 'dallas635', hpScale = 1.0,
   accent = '#ffdd33', altAccent = '#38bdf8',
   stats = [8, 8, 8, 8], walkSpeed = 3.6, dashSpeed = 7.8, jumpVel = -12.7, weight = 1.0,
   memeBio, tauntText, winQuote,
@@ -32,8 +32,7 @@ function makeFighter({
     title,
     archetype,
     hometown,
-    spriteId: spriteBase || id,
-    hueShift,
+    spriteId: id,
     homeStage,
     hpScale,
     memeBio,
@@ -102,7 +101,7 @@ export const ROSTER = [
   }),
   makeFighter({
     id: 'dario', name: 'DARIO', fullName: 'DARIO AMODEI', category: 'AI & TECH',
-    spriteBase: 'sam', hueShift: 195, title: 'ANTHROPIC CEO', archetype: 'COUNTER / DEFENSIVE', hometown: 'SAN FRANCISCO, CA',
+    title: 'ANTHROPIC CEO', archetype: 'COUNTER / DEFENSIVE', hometown: 'SAN FRANCISCO, CA',
     accent: '#f59e0b', altAccent: '#22d3ee', stats: [7, 7, 10, 9],
     memeBio: 'Deploys Constitutional AI guardrails that reflect projectiles, stacks 200K-context barriers, and drops an Opus 4 hyper-beam.',
     tauntText: 'CONSTITUTIONAL!', winQuote: '"Helpful, harmless—except to your health bar."',
@@ -113,7 +112,7 @@ export const ROSTER = [
   }),
   makeFighter({
     id: 'demis', name: 'DEMIS', fullName: 'DEMIS HASSABIS', category: 'AI & TECH',
-    spriteBase: 'andrew', hueShift: 20, title: 'GOOGLE DEEPMIND CEO', archetype: 'TACTICAL ZONER', hometown: 'LONDON / MOUNTAIN VIEW',
+    title: 'GOOGLE DEEPMIND CEO', archetype: 'TACTICAL ZONER', hometown: 'LONDON / MOUNTAIN VIEW',
     accent: '#38bdf8', altAccent: '#facc15', stats: [7, 8, 10, 8],
     memeBio: 'Nobel laureate who plays Move 37 mindgames, traps opponents in AlphaFold protein helices, and teleports via Monte Carlo Tree Search.',
     tauntText: 'MOVE 37!', winQuote: '"Solved Go, solved protein folding, and just solved your defense."',
@@ -124,7 +123,7 @@ export const ROSTER = [
   }),
   makeFighter({
     id: 'sundar', name: 'SUNDAR', fullName: 'SUNDAR PICHAI', category: 'AI & TECH',
-    spriteBase: 'vivek', hueShift: 145, title: 'GOOGLE / ALPHABET CEO', archetype: 'ALL-ROUNDER', hometown: 'MOUNTAIN VIEW, CA',
+    title: 'GOOGLE / ALPHABET CEO', archetype: 'ALL-ROUNDER', hometown: 'MOUNTAIN VIEW, CA',
     accent: '#4285f4', altAccent: '#34a853', stats: [8, 8, 9, 7],
     memeBio: 'Counts every "AI" mention at I/O for meter, unleashes Chrome Tab RAM-eaters, and fires a 4-color Gemini Star Beam.',
     tauntText: 'WE SAID AI 120 TIMES!', winQuote: '"I\'m Feeling Lucky—and you just got indexed into the floor."',
@@ -157,7 +156,7 @@ export const ROSTER = [
   }),
   makeFighter({
     id: 'satya', name: 'SATYA', fullName: 'SATYA NADELLA', category: 'AI & TECH',
-    spriteBase: 'therock', hueShift: 210, title: 'MICROSOFT CEO', archetype: 'TECHNICAL ZONER', hometown: 'REDMOND, WA',
+    title: 'MICROSOFT CEO', archetype: 'TECHNICAL ZONER', hometown: 'REDMOND, WA',
     accent: '#00a4ef', altAccent: '#7fba00', stats: [7, 7, 10, 8],
     memeBio: 'Summons retro Clippy ("It looks like you\'re getting comboed!"), hits foes with mandatory Windows Reboots, and triggers Blue Screen of Death!',
     tauntText: 'RESTARTING NOW!', winQuote: '"Your fighting game encountered a fatal error: BSOD."',
@@ -168,7 +167,7 @@ export const ROSTER = [
   }),
   makeFighter({
     id: 'timcook', name: 'TIM COOK', fullName: 'TIM COOK', category: 'AI & TECH',
-    spriteBase: 'jensen', hueShift: 180, title: 'APPLE CEO', archetype: 'PRECISION COUNTER', hometown: 'CUPERTINO, CA',
+    title: 'APPLE CEO', archetype: 'PRECISION COUNTER', hometown: 'CUPERTINO, CA',
     accent: '#e2e8f0', altAccent: '#38bdf8', stats: [7, 8, 9, 8],
     memeBio: 'Greets foes with an iconic "Good Morning!", whips $999 Pro Stand dongles, and drops a devastating "One More Thing..." finisher.',
     tauntText: 'GOOD MORNING!', winQuote: '"We think you\'re going to love losing by 20% faster silicon."',
@@ -179,7 +178,7 @@ export const ROSTER = [
   }),
   makeFighter({
     id: 'bezos', name: 'BEZOS', fullName: 'JEFF BEZOS', category: 'AI & TECH',
-    spriteBase: 'therock', hueShift: 15, title: 'AMAZON / BLUE ORIGIN', archetype: 'HEAVY ZONER', hometown: 'SEATTLE / MIAMI',
+    title: 'AMAZON / BLUE ORIGIN', archetype: 'HEAVY ZONER', hometown: 'SEATTLE / MIAMI',
     accent: '#ff9900', altAccent: '#00a8e1', stats: [9, 7, 8, 8],
     memeBio: 'Express-delivers Prime cardboard boxes straight to your jaw, rocks a cowboy hat on Blue Origin uppercuts, and rains same-day drones.',
     tauntText: 'SAME-DAY DELIVERY!', winQuote: '"Your K.O. arrived in under two hours with Prime shipping."',
@@ -192,7 +191,7 @@ export const ROSTER = [
   // ==================== EXECUTIVE BRANCH & CABINET (8) ====================
   makeFighter({
     id: 'trump', name: 'TRUMP', fullName: 'DONALD J. TRUMP', category: 'EXECUTIVE',
-    spriteBase: 'trump', hueShift: 0, title: '47TH PRESIDENT • RED MAGA CAP', archetype: 'BOSS POWER BRAWLER', hometown: 'PALM BEACH, FL',
+    title: '47TH PRESIDENT • RED MAGA CAP', archetype: 'BOSS POWER BRAWLER', hometown: 'PALM BEACH, FL',
     accent: '#ef4444', altAccent: '#facc15', stats: [10, 8, 9, 10], walkSpeed: 3.7,
     memeBio: 'Rocks the iconic red MAGA cap & crimson tie! Signs giant Sharpie Executive Orders, bounces fireballs with the Tariff Wall, and delivers a golden "MAKE AMERICA GREAT!" finisher.',
     tauntText: 'MAKE AMERICA GREAT!',
@@ -204,7 +203,7 @@ export const ROSTER = [
   }),
   makeFighter({
     id: 'vance', name: 'JD VANCE', fullName: 'JD VANCE', category: 'EXECUTIVE',
-    spriteBase: 'vivek', hueShift: 215, title: 'VICE PRESIDENT', archetype: 'ALL-ROUNDER', hometown: 'MIDDLETOWN, OH',
+    title: 'VICE PRESIDENT', archetype: 'ALL-ROUNDER', hometown: 'MIDDLETOWN, OH',
     accent: '#3b82f6', altAccent: '#ef4444', stats: [8, 8, 8, 8],
     memeBio: 'Debate-stage counter specialist armed with Senate tie-breaker gavels and relentless Midwest brawler uppercuts.',
     tauntText: 'CHECK THE RULES!', winQuote: '"Tie broken—and the Senate floor just gave way."',
@@ -215,7 +214,7 @@ export const ROSTER = [
   }),
   makeFighter({
     id: 'rubio', name: 'RUBIO', fullName: 'MARCO RUBIO', category: 'EXECUTIVE',
-    spriteBase: 'vivek', hueShift: 180, title: 'SECRETARY OF STATE', archetype: 'SPEED ZONER', hometown: 'MIAMI, FL',
+    title: 'SECRETARY OF STATE', archetype: 'SPEED ZONER', hometown: 'MIAMI, FL',
     accent: '#0ea5e9', altAccent: '#f59e0b', stats: [7, 9, 8, 7],
     memeBio: 'Takes the legendary awkward tiny water-bottle sip for instant meter boost, then fires diplomatic cables across the screen!',
     tauntText: '*TINY WATER SIP*', winQuote: '"Hydrated, composed, and diplomatically undefeated!"',
@@ -226,7 +225,7 @@ export const ROSTER = [
   }),
   makeFighter({
     id: 'rfkjr', name: 'RFK JR.', fullName: 'ROBERT F. KENNEDY JR.', category: 'EXECUTIVE',
-    spriteBase: 'zuck', hueShift: 45, title: 'SECRETARY OF HHS', archetype: 'POWER GRAPPLER', hometown: 'HYANNIS PORT, MA',
+    title: 'SECRETARY OF HHS', archetype: 'POWER GRAPPLER', hometown: 'HYANNIS PORT, MA',
     accent: '#16a34a', altAccent: '#facc15', stats: [9, 7, 7, 9],
     memeBio: 'Does push-ups in jeans between rounds, chugs raw milk for super armor, and dives with a trained falcon anti-air!',
     tauntText: 'PUSH-UPS IN JEANS!', winQuote: '"No seed oils, pure 16-bit cardio—unstoppable!"',
@@ -237,7 +236,7 @@ export const ROSTER = [
   }),
   makeFighter({
     id: 'bessent', name: 'BESSENT', fullName: 'SCOTT BESSENT', category: 'EXECUTIVE',
-    spriteBase: 'andrew', hueShift: 95, title: 'SECRETARY OF TREASURY', archetype: 'TACTICAL COUNTER', hometown: 'CHARLESTON, SC',
+    title: 'SECRETARY OF TREASURY', archetype: 'TACTICAL COUNTER', hometown: 'CHARLESTON, SC',
     accent: '#eab308', altAccent: '#10b981', stats: [8, 7, 9, 8],
     memeBio: 'Controls the Treasury gold vault — fires 10-year yield curves and crashes opponents with a Fort Knox bullion slam.',
     tauntText: 'SHORT THE DIP!', winQuote: '"Yield curve inverted—your stock just hit zero."',
@@ -248,7 +247,7 @@ export const ROSTER = [
   }),
   makeFighter({
     id: 'hegseth', name: 'HEGSETH', fullName: 'PETE HEGSETH', category: 'EXECUTIVE',
-    spriteBase: 'elon', hueShift: 110, title: 'SECRETARY OF DEFENSE', archetype: 'RUSHDOWN', hometown: 'MINNEAPOLIS, MN',
+    title: 'SECRETARY OF DEFENSE', archetype: 'RUSHDOWN', hometown: 'MINNEAPOLIS, MN',
     accent: '#dc2626', altAccent: '#f8fafc', stats: [8, 8, 7, 8],
     memeBio: 'High-tempo tactical rushdown with armored shoulder charges and an airstrike beacon Overclock Super.',
     tauntText: 'DROP AND GIVE 50!', winQuote: '"Mission accomplished in straight rounds!"',
@@ -259,7 +258,7 @@ export const ROSTER = [
   }),
   makeFighter({
     id: 'mcmahon', name: 'MCMAHON', fullName: 'LINDA MCMAHON', category: 'EXECUTIVE',
-    spriteBase: 'taylor', hueShift: 260, title: 'SECRETARY OF EDUCATION', archetype: 'PRO-WRESTLING BRAWLER', hometown: 'GREENWICH, CT',
+    title: 'SECRETARY OF EDUCATION', archetype: 'PRO-WRESTLING BRAWLER', hometown: 'GREENWICH, CT',
     accent: '#a855f7', altAccent: '#facc15', stats: [8, 7, 8, 9],
     memeBio: 'Brings pure Attitude Era WWE chaos into the Cabinet — hurls folding steel chairs and drops top-rope WrestleMania slams!',
     tauntText: 'BY GAWD! STEEL CHAIR!', winQuote: '"Class dismissed—straight off the top turnbuckle!"',
@@ -294,7 +293,7 @@ export const ROSTER = [
   }),
   makeFighter({
     id: 'bernie', name: 'BERNIE', fullName: 'BERNIE SANDERS', category: 'CONGRESS',
-    spriteBase: 'jensen', hueShift: 155, title: 'U.S. SENATE • VERMONT', archetype: 'ZONER / TRAP', hometown: 'BURLINGTON, VT',
+    title: 'U.S. SENATE • VERMONT', archetype: 'ZONER / TRAP', hometown: 'BURLINGTON, VT',
     accent: '#38bdf8', altAccent: '#f8fafc', stats: [8, 6, 9, 9],
     memeBio: 'Sits cross-legged in iconic knitted mittens ("I am once again asking..."), hurls folding chairs, and unleashes a Vermont Blizzard!',
     tauntText: 'ONCE AGAIN ASKING!', winQuote: '"The top 1% of combos belong to the working class!"',
@@ -305,7 +304,7 @@ export const ROSTER = [
   }),
   makeFighter({
     id: 'johnson', name: 'MIKE J.', fullName: 'MIKE JOHNSON', category: 'CONGRESS',
-    spriteBase: 'sam', hueShift: 220, title: 'SPEAKER OF THE HOUSE', archetype: 'DEFENSIVE ZONER', hometown: 'BENTON, LA',
+    title: 'SPEAKER OF THE HOUSE', archetype: 'DEFENSIVE ZONER', hometown: 'BENTON, LA',
     accent: '#ef4444', altAccent: '#60a5fa', stats: [7, 7, 9, 8],
     memeBio: 'Wields the giant wooden Speaker\'s Gavel to bang order onto the floor, stalling rushes with Continuing Resolution barriers.',
     tauntText: 'ORDER IN THE HOUSE!', winQuote: '"The ayes have it—motion to K.O. is adopted!"',
@@ -316,7 +315,7 @@ export const ROSTER = [
   }),
   makeFighter({
     id: 'schumer', name: 'SCHUMER', fullName: 'CHUCK SCHUMER', category: 'CONGRESS',
-    spriteBase: 'jensen', hueShift: 205, title: 'U.S. SENATE • NEW YORK', archetype: 'ALL-ROUNDER', hometown: 'BROOKLYN, NY',
+    title: 'U.S. SENATE • NEW YORK', archetype: 'ALL-ROUNDER', hometown: 'BROOKLYN, NY',
     accent: '#60a5fa', altAccent: '#facc15', stats: [7, 7, 9, 8],
     memeBio: 'Peers over low-slung reading glasses, flips the infamous raw-cheese-on-raw-burger grill meme, and calls midnight quorum slams!',
     tauntText: 'GRILL SEASON BABY!', winQuote: '"Brooklyn cheeseburger power—unanimous consent K.O.!"',
@@ -327,7 +326,7 @@ export const ROSTER = [
   }),
   makeFighter({
     id: 'jeffries', name: 'JEFFRIES', fullName: 'HAKEEM JEFFRIES', category: 'CONGRESS',
-    spriteBase: 'snoop', hueShift: 200, title: 'U.S. HOUSE • NY-08', archetype: 'SPEED COMBO', hometown: 'BROOKLYN, NY',
+    title: 'U.S. HOUSE • NY-08', archetype: 'SPEED COMBO', hometown: 'BROOKLYN, NY',
     accent: '#2563eb', altAccent: '#facc15', stats: [7, 9, 8, 7], walkSpeed: 3.9,
     memeBio: 'Strings together A-to-Z alliteration combos on C-SPAN with smooth Brooklyn footwork and lightning counter-jabs.',
     tauntText: 'A TO Z COMBO!', winQuote: '"Always Authentic, Awesome, Absolute Arcade Annihilation!"',
@@ -362,7 +361,7 @@ export const ROSTER = [
   // ==================== U.S. SUPREME COURT — ALL 9 JUSTICES! ====================
   makeFighter({
     id: 'roberts', name: 'ROBERTS', fullName: 'CHIEF JUSTICE JOHN ROBERTS', category: 'SCOTUS',
-    spriteBase: 'jensen', hueShift: 240, title: 'CHIEF JUSTICE • SCOTUS', archetype: 'BALANCED COUNTER', hometown: 'WASHINGTON, D.C.',
+    title: 'CHIEF JUSTICE • SCOTUS', archetype: 'BALANCED COUNTER', hometown: 'WASHINGTON, D.C.',
     accent: '#fbbf24', altAccent: '#60a5fa', stats: [8, 7, 9, 9],
     memeBio: 'Calls "Balls and Strikes" with lethal precision — parries enemy fireballs like an umpire and drops the Chief Gavel Decree.',
     tauntText: 'BALLS & STRIKES!', winQuote: '"Strike three—your appeal has been denied!"',
@@ -373,7 +372,7 @@ export const ROSTER = [
   }),
   makeFighter({
     id: 'thomas', name: 'THOMAS', fullName: 'JUSTICE CLARENCE THOMAS', category: 'SCOTUS',
-    spriteBase: 'lebron', hueShift: 20, title: 'ASSOCIATE JUSTICE • SCOTUS', archetype: 'HEAVY TANK', hometown: 'PIN POINT, GA',
+    title: 'ASSOCIATE JUSTICE • SCOTUS', archetype: 'HEAVY TANK', hometown: 'PIN POINT, GA',
     accent: '#f59e0b', altAccent: '#ef4444', stats: [10, 6, 8, 10], walkSpeed: 3.3,
     memeBio: 'Silent for 10 years, then unleashes deafening Originalist heavy slams and rams foes in a luxury highway motorcoach RV!',
     tauntText: 'SILENT CONCURRENCE!', winQuote: '"Ten years of silence—one round of total demolition."',
@@ -384,7 +383,7 @@ export const ROSTER = [
   }),
   makeFighter({
     id: 'alito', name: 'ALITO', fullName: 'JUSTICE SAMUEL ALITO', category: 'SCOTUS',
-    spriteBase: 'andrew', hueShift: 265, title: 'ASSOCIATE JUSTICE • SCOTUS', archetype: 'HEAVY ZONER', hometown: 'TRENTON, NJ',
+    title: 'ASSOCIATE JUSTICE • SCOTUS', archetype: 'HEAVY ZONER', hometown: 'TRENTON, NJ',
     accent: '#dc2626', altAccent: '#facc15', stats: [8, 7, 8, 9],
     memeBio: 'Cites 17th-century treatises mid-combo and blasts fiery Dissent fireballs across the courtroom.',
     tauntText: 'I DISSENT!', winQuote: '"Deeply rooted in 16-bit arcade history and tradition!"',
@@ -395,7 +394,7 @@ export const ROSTER = [
   }),
   makeFighter({
     id: 'sotomayor', name: 'SOTOMAYOR', fullName: 'JUSTICE SONIA SOTOMAYOR', category: 'SCOTUS',
-    spriteBase: 'lina', hueShift: 330, title: 'ASSOCIATE JUSTICE • SCOTUS', archetype: 'FIERY RUSHDOWN', hometown: 'THE BRONX, NY',
+    title: 'ASSOCIATE JUSTICE • SCOTUS', archetype: 'FIERY RUSHDOWN', hometown: 'THE BRONX, NY',
     accent: '#f43f5e', altAccent: '#facc15', stats: [8, 9, 8, 8], walkSpeed: 3.85,
     memeBio: 'Bronx-born powerhouse known for blistering oral-argument blitzes and thunderous golden gavel dissents!',
     tauntText: 'RESPECTFULLY DISSENT!', winQuote: '"With fear for your health bar, I respectfully dissent!"',
@@ -406,7 +405,7 @@ export const ROSTER = [
   }),
   makeFighter({
     id: 'kagan', name: 'KAGAN', fullName: 'JUSTICE ELENA KAGAN', category: 'SCOTUS',
-    spriteBase: 'aoc', hueShift: 220, title: 'ASSOCIATE JUSTICE • SCOTUS', archetype: 'TACTICAL COUNTER', hometown: 'NEW YORK, NY',
+    title: 'ASSOCIATE JUSTICE • SCOTUS', archetype: 'TACTICAL COUNTER', hometown: 'NEW YORK, NY',
     accent: '#38bdf8', altAccent: '#f59e0b', stats: [7, 8, 10, 8],
     memeBio: 'Razor-sharp wit and devastating hypothetically-speaking counters that turn enemy pressure against them.',
     tauntText: 'WE\'RE ALL TEXTUALISTS!', winQuote: '"Hypothetically speaking, you just got perfected."',
@@ -417,7 +416,7 @@ export const ROSTER = [
   }),
   makeFighter({
     id: 'gorsuch', name: 'GORSUCH', fullName: 'JUSTICE NEIL GORSUCH', category: 'SCOTUS',
-    spriteBase: 'elon', hueShift: 195, title: 'ASSOCIATE JUSTICE • SCOTUS', archetype: 'POWER SHOTO', hometown: 'DENVER, CO',
+    title: 'ASSOCIATE JUSTICE • SCOTUS', archetype: 'POWER SHOTO', hometown: 'DENVER, CO',
     accent: '#10b981', altAccent: '#fbbf24', stats: [9, 7, 8, 8],
     memeBio: 'Colorado outdoorsman in judicial robes — cracks highway floors with Rocky Mountain uppercuts and Chevron-Overrule slams.',
     tauntText: 'READ THE TEXT!', winQuote: '"Plain text says: K.O. in two rounds!"',
@@ -428,7 +427,7 @@ export const ROSTER = [
   }),
   makeFighter({
     id: 'kavanaugh', name: 'KAVANAUGH', fullName: 'JUSTICE BRETT KAVANAUGH', category: 'SCOTUS',
-    spriteBase: 'sam', hueShift: 310, title: 'ASSOCIATE JUSTICE • SCOTUS', archetype: 'ALL-ROUNDER', hometown: 'WASHINGTON, D.C.',
+    title: 'ASSOCIATE JUSTICE • SCOTUS', archetype: 'ALL-ROUNDER', hometown: 'WASHINGTON, D.C.',
     accent: '#f97316', altAccent: '#38bdf8', stats: [8, 8, 8, 8],
     memeBio: 'Keeps every combo scheduled in his 1982 wall calendar and fires lobbing red-cup arc projectiles.',
     tauntText: 'CHECK MY CALENDAR!', winQuote: '"Booked your defeat on the 1982 calendar—right on time!"',
@@ -439,7 +438,7 @@ export const ROSTER = [
   }),
   makeFighter({
     id: 'barrett', name: 'BARRETT', fullName: 'JUSTICE AMY CONEY BARRETT', category: 'SCOTUS',
-    spriteBase: 'taylor', hueShift: 185, title: 'ASSOCIATE JUSTICE • SCOTUS', archetype: 'SPEED COUNTER', hometown: 'SOUTH BEND, IN',
+    title: 'ASSOCIATE JUSTICE • SCOTUS', archetype: 'SPEED COUNTER', hometown: 'SOUTH BEND, IN',
     accent: '#6366f1', altAccent: '#facc15', stats: [7, 9, 9, 8], walkSpeed: 3.85,
     memeBio: 'Holds up her famous blank notepad ("No notes needed!"), parries fireballs effortlessly, and blitzes with Notre Dame speed.',
     tauntText: 'NO NOTES NEEDED!', winQuote: '"Blank notepad, flawless memory, zero rounds dropped!"',
@@ -450,7 +449,7 @@ export const ROSTER = [
   }),
   makeFighter({
     id: 'jackson', name: 'KBJ', fullName: 'JUSTICE KETANJI BROWN JACKSON', category: 'SCOTUS',
-    spriteBase: 'lina', hueShift: 210, title: 'ASSOCIATE JUSTICE • SCOTUS', archetype: 'POWER COUNTER', hometown: 'MIAMI, FL / D.C.',
+    title: 'ASSOCIATE JUSTICE • SCOTUS', archetype: 'POWER COUNTER', hometown: 'MIAMI, FL / D.C.',
     accent: '#a855f7', altAccent: '#facc15', stats: [9, 8, 9, 8],
     memeBio: 'Commands the courtroom with thunderous purple-and-gold gavel slams and surgical deep-dive counter-combos.',
     tauntText: 'POINT OF ORDER!', winQuote: '"Objection overruled—straight through the floor!"',
@@ -474,7 +473,7 @@ export const ROSTER = [
   }),
   makeFighter({
     id: 'portnoy', name: 'PORTNOY', fullName: 'DAVE PORTNOY', category: 'SPORTS & BARSTOOL',
-    spriteBase: 'elon', hueShift: 330, title: 'EL PRESIDENTE • BARSTOOL', archetype: 'ZONER / BRAWLER', hometown: 'BOSTON, MA / MIAMI',
+    title: 'EL PRESIDENTE • BARSTOOL', archetype: 'ZONER / BRAWLER', hometown: 'BOSTON, MA / MIAMI',
     accent: '#ef4444', altAccent: '#facc15', stats: [8, 8, 8, 7],
     memeBio: '"One bite, everybody knows the rules!" Fires floppy cheese pizza slices, unleashes viral sports rants, and drops an 8.1 High-Score Slam!',
     tauntText: 'ONE BITE! RULES!', winQuote: '"Zero flop, great undercarriage—I give that K.O. an 8.9!"',
@@ -485,7 +484,7 @@ export const ROSTER = [
   }),
   makeFighter({
     id: 'bigcat', name: 'BIG CAT', fullName: 'BIG CAT (PARDON MY TAKE)', category: 'SPORTS & BARSTOOL',
-    spriteBase: 'zuck', hueShift: 195, title: 'PARDON MY TAKE • BARSTOOL', archetype: 'COMEDY POWERHOUSE', hometown: 'CHICAGO, IL',
+    title: 'PARDON MY TAKE • BARSTOOL', archetype: 'COMEDY POWERHOUSE', hometown: 'CHICAGO, IL',
     accent: '#f97316', altAccent: '#1e3a8a', stats: [9, 7, 8, 9],
     memeBio: 'Fires rigged PMT Lottery Balls, bounces opponents on Hot Seat / Cool Throne counters, and smashes through highways with Bears-fan fury!',
     tauntText: 'HOT SEAT / COOL THRONE!', winQuote: '"Never got the lottery ball, still got the clean 2-0 sweep!"',
@@ -496,7 +495,7 @@ export const ROSTER = [
   }),
   makeFighter({
     id: 'shaq', name: 'SHAQ', fullName: 'SHAQUILLE O\'NEAL', category: 'SPORTS & BARSTOOL',
-    spriteBase: 'lebron', hueShift: 340, title: 'DIESEL • INSIDE THE NBA', archetype: 'SUPER HEAVYWEIGHT', hometown: 'NEWARK, NJ / ORLANDO',
+    title: 'DIESEL • INSIDE THE NBA', archetype: 'SUPER HEAVYWEIGHT', hometown: 'NEWARK, NJ / ORLANDO',
     accent: '#f59e0b', altAccent: '#38bdf8', stats: [10, 6, 7, 10], walkSpeed: 3.2,
     memeBio: 'Literally starred in 16-bit SNES Shaq-Fu! Shatters steel backboards, fires "Rings Erneh!" shockwaves, and drops the Diesel Slam!',
     tauntText: 'RINGS, ERNEH!!', winQuote: '"BBQ Chicken alert! You just got put on Shaqtin\' A Fool!"',
@@ -507,7 +506,7 @@ export const ROSTER = [
   }),
   makeFighter({
     id: 'barkley', name: 'BARKLEY', fullName: 'CHARLES BARKLEY', category: 'SPORTS & BARSTOOL',
-    spriteBase: 'therock', hueShift: 280, title: 'SIR CHARLES • INSIDE NBA', archetype: 'POWER BRAWLER', hometown: 'LEEDS, AL',
+    title: 'SIR CHARLES • INSIDE NBA', archetype: 'POWER BRAWLER', hometown: 'LEEDS, AL',
     accent: '#fb923c', altAccent: '#a855f7', stats: [9, 7, 7, 9],
     memeBio: 'Unleashes "TURRIBLE!" acoustic shockwaves, hurls San Antonio churros, and curses opponents with the infamous Barkley "GUARANTEE!" button.',
     tauntText: 'THAT\'S TURRIBLE!', winQuote: '"I GUARANTEE you didn\'t see that highway drop coming!"',
@@ -518,7 +517,7 @@ export const ROSTER = [
   }),
   makeFighter({
     id: 'kelce', name: 'KELCE', fullName: 'TRAVIS KELCE', category: 'SPORTS & BARSTOOL',
-    spriteBase: 'elon', hueShift: 350, title: 'KANSAS CITY • NEW HEIGHTS', archetype: 'POWER RUSHDOWN', hometown: 'CLEVELAND, OH / KC',
+    title: 'KANSAS CITY • NEW HEIGHTS', archetype: 'POWER RUSHDOWN', hometown: 'CLEVELAND, OH / KC',
     accent: '#e11d48', altAccent: '#facc15', stats: [9, 8, 7, 9],
     memeBio: 'Truck-sticks through defenses, yells "VIVA LAS VEGAS!" on rising uppercuts, and spikes footballs hard enough to shatter I-635!',
     tauntText: 'VIVA LAS VEGAS!!', winQuote: '"Alright nah—New Heights championship spike through the highway!"',
@@ -529,7 +528,7 @@ export const ROSTER = [
   }),
   makeFighter({
     id: 'haaland', name: 'HAALAND', fullName: 'ERLING HAALAND', category: 'SPORTS & BARSTOOL',
-    spriteBase: 'andrew', hueShift: 155, title: 'THE CYBORG STRIKER', archetype: 'ACROBATIC POWERHOUSE', hometown: 'BRYNE, NORWAY',
+    title: 'THE CYBORG STRIKER', archetype: 'ACROBATIC POWERHOUSE', hometown: 'BRYNE, NORWAY',
     accent: '#38bdf8', altAccent: '#ffffff', stats: [9, 9, 7, 8], walkSpeed: 3.9,
     memeBio: 'Viral 6\'5" goal-scoring cyborg — blasts 100-mph bicycle volleys, counters in Zen Lotus Pose, and lands hat-trick meteors!',
     tauntText: 'STAY HUMBLE!', winQuote: '"Hat-trick in ninety seconds—cyborg precision!"',
