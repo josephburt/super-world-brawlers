@@ -2,7 +2,7 @@
 // AAA STREET FIGHTER III: 3RD STRIKE — 4-BUS STUDIO AUDIO & MIXING ENGINE
 // ============================================================================
 //  - Streams 7 seamless 8-bar 44.1kHz stereo studio-mastered BGM tracks (-16 LUFS)
-//  - Streams 34 mastered 44.1kHz stereo SFX & MPC/DnB drum samples (ZERO static/beeps!)
+//  - Streams mastered 44.1kHz stereo SFX & MPC/DnB drum samples (ZERO static/beeps!)
 //  - Streams 91 broadcast-mastered neural studio voice acting clips (ZERO robot TTS!)
 //  - 4-Bus Studio Mixing Console:
 //      1. musicBus  (AudioBufferSourceNode loop + crossfade + intensity lift + -3.5dB vocal carve + -7.5dB sidechain ducking!)
@@ -96,6 +96,72 @@ export const STAGE_TRACKS = {
       { chord: 'B7b9',  bass: 'B2',  bass2: 'Fs2', lead: [2,'A4', 8,'Fs4',12,'B4'] },
     ],
   },
+  paris_eiffel: {
+    name: 'SEINE TWILIGHT (ACOUSTIC SOUL)',
+    bpm: 104,
+    groove: 'hiphop',
+    bars: [
+      { chord: 'Em9',   bass: 'E2', bass2: 'G2', lead: [2,'B4', 6,'G4'] },
+      { chord: 'Am9',   bass: 'A2', bass2: 'E2', lead: [0,'E4', 4,'C5'] },
+      { chord: 'Fm9',   bass: 'F2', bass2: 'C2', lead: [2,'A4', 6,'F4'] },
+      { chord: 'B7',    bass: 'B2', bass2: 'Fs2', lead: [0,'D4', 3,'Fs4'] },
+    ],
+  },
+  rome_colosseum: {
+    name: 'IMPERIAL GROOVE (EPIC HIPHOP)',
+    bpm: 110,
+    groove: 'hiphop',
+    bars: [
+      { chord: 'Dm9',   bass: 'D3', bass2: 'A2', lead: [1,'A4', 5,'F4'] },
+      { chord: 'Gmaj7', bass: 'G2', bass2: 'D2', lead: [0,'D4', 4,'B4'] },
+      { chord: 'Am9',   bass: 'A2', bass2: 'E2', lead: [2,'E4', 6,'C5'] },
+      { chord: 'Em9',   bass: 'E2', bass2: 'B2', lead: [0,'B3', 3,'G4'] },
+    ],
+  },
+  times_square: {
+    name: 'MIDNIGHT BROADWAY (NEON DnB)',
+    bpm: 120,
+    groove: 'dnb',
+    bars: [
+      { chord: 'Cm9',    bass: 'C3', bass2: 'Eb2', lead: [0,'G4', 6,'Eb5'] },
+      { chord: 'Fm9',    bass: 'F2', bass2: 'C2', lead: [2,'C5', 6,'Ab4'] },
+      { chord: 'Gm9',    bass: 'G2', bass2: 'D2', lead: [0,'D5', 4,'Bb4'] },
+      { chord: 'Ebmaj9', bass: 'Eb3', bass2: 'Bb2', lead: [1,'Bb4', 5,'G4'] },
+    ],
+  },
+  tokyo_shibuya: {
+    name: 'SHIBUYA NEON (TOKYO DnB)',
+    bpm: 122,
+    groove: 'dnb',
+    bars: [
+      { chord: 'Em9',   bass: 'E2', bass2: 'B2', lead: [0,'B4', 8,'E5'] },
+      { chord: 'Cmaj9', bass: 'C3', bass2: 'G2', lead: [2,'G4', 6,'E5'] },
+      { chord: 'Am9',   bass: 'A2', bass2: 'E2', lead: [0,'E4', 4,'C5'] },
+      { chord: 'B7b9',  bass: 'B2', bass2: 'Fs2', lead: [2,'Fs4', 6,'D5'] },
+    ],
+  },
+  giza_pyramids: {
+    name: 'SAHARA PHARAOH (DESERT FUNK)',
+    bpm: 108,
+    groove: 'hiphop',
+    bars: [
+      { chord: 'Dm9',   bass: 'D3', bass2: 'A2', lead: [0,'A4', 6,'F4'] },
+      { chord: 'Gm9',   bass: 'G2', bass2: 'D2', lead: [2,'D5', 6,'Bb4'] },
+      { chord: 'Em9',   bass: 'E2', bass2: 'B2', lead: [0,'B4', 4,'G4'] },
+      { chord: 'Am9',   bass: 'A2', bass2: 'E2', lead: [1,'E4', 5,'C5'] },
+    ],
+  },
+  dubai_burj: {
+    name: 'SPIRE BREAKBEAT (GOLD DnB)',
+    bpm: 126,
+    groove: 'dnb',
+    bars: [
+      { chord: 'Fm9',    bass: 'F2', bass2: 'C2', lead: [0,'C5', 6,'Ab4'] },
+      { chord: 'Dbmaj7', bass: 'D2', bass2: 'Ab2', lead: [2,'Eb5', 6,'C5'] },
+      { chord: 'Bbmaj7', bass: 'Bb2', bass2: 'F2', lead: [0,'F4', 4,'D5'] },
+      { chord: 'Cmaj9',  bass: 'C3', bass2: 'G2', lead: [1,'G4', 5,'E5'] },
+    ],
+  },
 };
 
 const SFX_SAMPLE_KEYS = [
@@ -104,7 +170,8 @@ const SFX_SAMPLE_KEYS = [
   'block_0', 'block_1', 'block_2',
   'whoosh_light_0', 'whoosh_light_1', 'whoosh_light_2',
   'whoosh_heavy_0', 'whoosh_heavy_1',
-  'parry', 'super_flash', 'super_blast', 'deck_crack', 'deck_break', 'ko_boom',
+  'parry', 'super_flash', 'super_blast', 'deck_crack', 'deck_break', 'ko_boom', 'ko_sting',
+  'round_bell', 'water_splash', 'geyser_erupt', 'victory_fanfare',
   'crowd_cheer', 'counter_hit',
   'ui_move', 'ui_confirm', 'ui_back',
   'drum_kick', 'drum_snare', 'drum_hat', 'drum_openhat', 'drum_crash',
@@ -127,6 +194,7 @@ export class RetroAudio {
     this.reverbNode = null;
 
     this.sfxBuffers = new Map();
+    this.sfxPending = new Map();
     this.sfxLoaded = false;
     this.bgmBuffers = new Map();
     this.bgmPending = new Map();
@@ -272,11 +340,19 @@ export class RetroAudio {
     if (this.sfxLoaded || !this.ctx) return;
     this.sfxLoaded = true;
     for (const key of SFX_SAMPLE_KEYS) {
-      fetch(`./assets/audio/sfx/${key}.mp3`)
+      if (this.sfxBuffers.has(key) || this.sfxPending.has(key)) continue;
+      const p = fetch(`./assets/audio/sfx/${key}.mp3`)
         .then((res) => (res.ok ? res.arrayBuffer() : null))
         .then((arr) => (arr && this.ctx ? this.ctx.decodeAudioData(arr) : null))
-        .then((buf) => { if (buf) this.sfxBuffers.set(key, buf); })
-        .catch(() => {});
+        .then((buf) => {
+          if (buf) this.sfxBuffers.set(key, buf);
+          return buf;
+        })
+        .catch(() => null)
+        .finally(() => {
+          if (this.sfxPending.get(key) === p) this.sfxPending.delete(key);
+        });
+      this.sfxPending.set(key, p);
     }
   }
 
@@ -513,7 +589,17 @@ export class RetroAudio {
   _playSample(key, { t = null, vol = 0.9, rate = 1.0, pan = 0, dest = null, reverb = 0 } = {}) {
     if (!this.ctx) return false;
     const buf = this.sfxBuffers.get(key);
-    if (!buf) return false;
+    if (!buf) {
+      const pending = this.sfxPending.get(key);
+      if (pending) {
+        const retryOpts = { vol, rate, pan, dest, reverb };
+        pending.then((decoded) => {
+          if (!decoded || this.disposed || !this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+          this._playSample(key, retryOpts);
+        }).catch(() => {});
+      }
+      return false;
+    }
     const startT = t ?? this.ctx.currentTime;
     const src = this.ctx.createBufferSource();
     src.buffer = buf;
@@ -754,22 +840,25 @@ export class RetroAudio {
         this._playSample('deck_break', { vol: 1.0, reverb: 0.35 });
         break;
       case 'geyserErupt':
-        this._playSample('super_blast', { vol: 0.72, rate: 0.85, pan, reverb: 0.25 });
+        this._playSample('geyser_erupt', { vol: 0.88, pan, reverb: 0.28 });
         break;
       case 'waterSplash':
-        this._playRandomSfx('whoosh_light', 3, { vol: 0.48, pitchSpread: 0.15, pan, reverb: 0.18 });
+        this._playSample('water_splash', { vol: 0.72, pan, reverb: 0.22 });
         break;
       case 'koBoom':
         this._duckMusic(0.22, 1.4);
+        this._playSample('ko_sting', { vol: 0.95, reverb: 0.32 });
         this._playSample('ko_boom', { vol: 1.0, reverb: 0.38 });
         break;
       case 'roundBell':
-        this._playSample('parry', { vol: 0.65, rate: 0.74, reverb: 0.26 });
+        this._playSample('round_bell', { vol: 0.78, reverb: 0.26 });
         break;
       case 'victoryFanfare':
         this._duckMusic(0.42, 1.4);
-        this._playRhodesChord(['F4', 'A4', 'C5', 'E5', 'G5'], now, 0.65, 0.32);
-        this._playRhodesChord(['G4', 'B4', 'D5', 'F5', 'A5'], now + 0.24, 0.95, 0.36);
+        if (!this._playSample('victory_fanfare', { vol: 0.92, reverb: 0.24 })) {
+          this._playRhodesChord(['F4', 'A4', 'C5', 'E5', 'G5'], now, 0.65, 0.32);
+          this._playRhodesChord(['G4', 'B4', 'D5', 'F5', 'A5'], now + 0.24, 0.95, 0.36);
+        }
         break;
       case 'taunt':
         this._playSample('ui_confirm', { vol: 0.50, rate: 1.1 });
